@@ -4,6 +4,7 @@
             [helix.dom :as d]
             [shadow.css :refer [css]]
             [app.components.rechart :refer [EChart]]
+            [app.theme :as theme]
             ["react-dom/client" :as rdom]))
 
 (defnc PercentGauge [{:keys [percentage]}]
@@ -14,10 +15,10 @@
                      {:type "gauge"
                       :startAngle 90
                       :endAngle -270
-                      :color (if (< percentage 51) "rgb(239 68 68)" (if (< percentage 76) "gold" "rgb(34 197 94)"))
+                      :color (if (< percentage 51) (theme/color :red) (if (< percentage 76) "gold" (theme/color :green)))
                       :pointer {:show false}
                       :progress {:show true :overlap false :roundCap true :clip false}
-                      :axisLine {:lineStyle {:width 10 :color [[1 "rgb(64 64 64)"]]}}
+                      :axisLine {:lineStyle {:width 10 :color [[1 (theme/color :charcoal)]]}}
                       :splitLine {:show false :distance 0 :length 10}
                       :axisTick {:show false}
                       :axisLabel {:show false :distance 50}

@@ -11,10 +11,10 @@
 
 (def colors
   {
-   "s" (css :text-neutral-950)
-   "h" (css :text-red-600)
-   "c" (css :text-green-600)
-   "d" (css :text-sky-600)
+   "s" (css :text-charcoal)
+   "h" (css :text-red)
+   "c" (css :text-green)
+   "d" (css :text-blue)
    })
 
 (def shapes

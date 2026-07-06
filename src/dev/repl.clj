@@ -26,7 +26,7 @@
           (fs-watch/start
            {}
            [(io/file "src" "main")]
-           ["cljs" "cljc" "clj"]
+           ["cljs" "cljc" "clj" "css"]
            (fn [_]
              (try
                (build/css-release)

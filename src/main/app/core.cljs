@@ -1,4 +1,5 @@
 (ns app.core
+  {:shadow.css/include ["app/theme.css"]}
   (:require [helix.core :refer [defnc $ <>]]
             [helix.hooks :as hooks]
             [helix.dom :as d]

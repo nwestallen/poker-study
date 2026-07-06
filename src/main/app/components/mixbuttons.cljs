@@ -9,24 +9,24 @@
 
 (defn button-style [is-selected value]
   (case [is-selected value]
-    [true "R/F"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 {:border-color "rgb(65 65 65)"}
+    [true "R/F"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 :border-charcoal
                       {:overflow "hidden"
-                       :background "linear-gradient(135deg, rgb(239 68 68) 50%, rgb(14 165 233) 50%)"})
-    [false "R/F"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 :border-slate-500
+                       :background "linear-gradient(135deg, var(--red) 50%, var(--blue) 50%)"})
+    [false "R/F"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 :border-slate
                        {:overflow "hidden"
-                        :background "linear-gradient(135deg, rgb(239 68 68) 50%, rgb(14 165 233) 50%)"})
-    [true "R/C"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 {:border-color "rgb(65 65 65)"}
+                        :background "linear-gradient(135deg, var(--red) 50%, var(--blue) 50%)"})
+    [true "R/C"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 :border-charcoal
                       {:overflow "hidden"
-                       :background "linear-gradient(135deg, rgb(239 68 68) 50%, rgb(34 197 94) 50%)"})
-    [false "R/C"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 :border-slate-500
+                       :background "linear-gradient(135deg, var(--red) 50%, var(--green) 50%)"})
+    [false "R/C"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 :border-slate
                        {:overflow "hidden"
-                        :background "linear-gradient(135deg, rgb(239 68 68) 50%, rgb(34 197 94) 50%)"})
-    [true "C/F"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 {:border-color "rgb(65 65 65)"}
+                        :background "linear-gradient(135deg, var(--red) 50%, var(--green) 50%)"})
+    [true "C/F"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 :border-charcoal
                       {:overflow "hidden"
-                       :background "linear-gradient(135deg, rgb(34 197 94) 50%, rgb(14 165 233) 50%)"})
-    [false "C/F"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 :border-slate-500
+                       :background "linear-gradient(135deg, var(--green) 50%, var(--blue) 50%)"})
+    [false "C/F"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 :border-slate
                        {:overflow "hidden"
-                        :background "linear-gradient(135deg, rgb(34 197 94) 50%, rgb(14 165 233) 50%)"})))
+                        :background "linear-gradient(135deg, var(--green) 50%, var(--blue) 50%)"})))
 
 (defn text-style []
   (css :absolute :flex :items-center :justify-center
@@ -87,7 +87,7 @@
         lst (get r-map (last selected))
         mid (get r-map (first (first (dissoc r-map (first selected) (last selected)))))
         ky (comp keyword str/lower-case)]
-    (d/div {:class-name (css :flex :my-2 :p-1 :flex-row :flex-wrap :w-full :rounded-xl :shadow-md :justify-evenly {:background "rgb(150 150 150)"})}
+    (d/div {:class-name (css :flex :my-2 :p-1 :flex-row :flex-wrap :w-full :rounded-xl :shadow-md :justify-evenly :bg-gray)}
            (d/div {:class-name (css :my-2 :w-full)} ($ MixRadio {:selected selected :set-selected! set-selected!}))
            (mix-pie set-mix! {(ky frst) 100 (ky mid) 0 (ky lst) 0})
            (mix-pie set-mix! {(ky frst) 83 (ky mid) 0 (ky lst) 17})

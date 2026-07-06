@@ -1,0 +1,11 @@
+/* Theme palette — the single source of truth for app colors.
+   Referenced as var(--name) in (css ...) forms and resolved at
+   runtime via app.theme/color for ECharts and SVG attributes. */
+:root {
+  --red:      rgb(239 68 68);
+  --green:    rgb(34 197 94);
+  --blue:     rgb(14 165 233);
+  --charcoal: rgb(64 64 64);
+  --gray:     rgb(150 150 150);
+  --slate:    rgb(100 116 139);
+}

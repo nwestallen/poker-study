@@ -1,7 +1,8 @@
 (ns app.components.actionpie
   (:require [helix.core :refer [defnc $]]
             [helix.dom :as d]
-            [shadow.css :refer [css]]))
+            [shadow.css :refer [css]]
+            [app.theme :as theme]))
 
 (defn- angle-to-coords [angle radius center]
   [(+ center (* radius (Math/sin (* (/ angle 180) Math/PI))))
@@ -20,9 +21,9 @@
                  :fill color})))))
 
 (defnc ActionPie [{:keys [actions]}]
-  (let [action-data [{:type :raise :pct (get actions :raise 0) :color "rgb(239 68 68)"}
-                     {:type :call :pct (get actions :call 0) :color "rgb(34 197 94)" }
-                     {:type :fold :pct (get actions :fold 0) :color "rgb(14 165 233)" }]
+  (let [action-data [{:type :raise :pct (get actions :raise 0) :color (theme/color :red)}
+                     {:type :call :pct (get actions :call 0) :color (theme/color :green)}
+                     {:type :fold :pct (get actions :fold 0) :color (theme/color :blue)}]
         total (reduce + (map :pct action-data))
         radius 49
         center 50]

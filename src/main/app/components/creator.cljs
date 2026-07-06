@@ -93,7 +93,7 @@
                          (d/input {:type "text"
                                    :placeholder "Scenario title..."
                                    :value title
-                                   :class-name (css :w-full :p-2 :text-2xl :font-bold :border :border-gray-300 :rounded-md :text-shadow-md [:focus :border-sky-500 :outline-none])
+                                   :class-name (css :w-full :p-2 :text-2xl :font-bold :border :border-gray-300 :rounded-md :text-shadow-md [:focus :border-blue :outline-none])
                                    :on-change #(set-title! (.. % -target -value))}))
                   ($ TableContainer {:stack-size 150 :seats ((keyword table-size) seatnames) :actions table-actions})
                   ($ TableForm {:size table-size :set-size! set-table-size!})
@@ -108,9 +108,9 @@
                          ($ ActionForm {:actions form-actions :set-actions! set-form-actions! :on-submit #(set-table-actions! form-actions)})
                          ($ RangeForm {:on-submit #(set-strategy! (convert-ranges %))})
                          (d/div {:class-name (css :flex :flex-row :flex-wrap)}
-                         (d/button {:class-name (css :shadow-md :text-shadow-sm :text-white :font-bold :bg-slate-500 :h-fit :w-fit :px-2 :py-1 :m-1 :rounded-md [:hover :bg-sky-400] :text-sm) :on-click #(set-strategy! (simplify-strat strategy))} "Simplify")
-                         (d/button {:class-name (css :shadow-md :text-shadow-sm :text-white :font-bold :bg-slate-500 :h-fit :w-fit :px-2 :py-1 :m-1 :rounded-md [:hover :bg-sky-400] :text-sm) :on-click #(set-strategy! all-fold)} "Clear")
-                         (d/button {:class-name (css :shadow-md :text-shadow-sm :text-white :font-bold :bg-slate-500 :h-fit :w-fit :px-2 :py-1 :m-1 :rounded-md [:hover :bg-sky-400] :text-sm) :on-click copy-url} "URL"))))
+                         (d/button {:class-name (css :shadow-md :text-shadow-sm :text-white :font-bold :bg-slate :h-fit :w-fit :px-2 :py-1 :m-1 :rounded-md [:hover :bg-sky-400] :text-sm) :on-click #(set-strategy! (simplify-strat strategy))} "Simplify")
+                         (d/button {:class-name (css :shadow-md :text-shadow-sm :text-white :font-bold :bg-slate :h-fit :w-fit :px-2 :py-1 :m-1 :rounded-md [:hover :bg-sky-400] :text-sm) :on-click #(set-strategy! all-fold)} "Clear")
+                         (d/button {:class-name (css :shadow-md :text-shadow-sm :text-white :font-bold :bg-slate :h-fit :w-fit :px-2 :py-1 :m-1 :rounded-md [:hover :bg-sky-400] :text-sm) :on-click copy-url} "URL"))))
 
            )))
 

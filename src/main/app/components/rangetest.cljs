@@ -70,8 +70,8 @@
                    ($ SimpleSlider {:mix mix :set-mix set-mix! :update mix})
                    ($ MixButtons {:set-mix! set-mix!})
                    (d/div {:class-name (css :flex :flex-row :flex-wrap)}
-                   (d/button {:class-name (css :text-white :text-shadow-sm :font-bold :bg-slate-500 :h-fit :w-fit :px-2 :py-1 :mt-2 :mr-2 :rounded-md :shadow-md [:hover :bg-sky-400] :text-md) :on-click #(set-show-an! (not show-an))} "Submit")
-                   (d/button {:class-name (css :text-white :text-shadow-sm :font-bold :bg-slate-500 :h-fit :w-fit :px-2 :py-1 :mt-2 :rounded-md :shadow-md [:hover :bg-sky-400] :text-md) :on-click #(set-strategy! all-fold)} "Clear")))
+                   (d/button {:class-name (css :text-white :text-shadow-sm :font-bold :bg-slate :h-fit :w-fit :px-2 :py-1 :mt-2 :mr-2 :rounded-md :shadow-md [:hover :bg-sky-400] :text-md) :on-click #(set-show-an! (not show-an))} "Submit")
+                   (d/button {:class-name (css :text-white :text-shadow-sm :font-bold :bg-slate :h-fit :w-fit :px-2 :py-1 :mt-2 :rounded-md :shadow-md [:hover :bg-sky-400] :text-md) :on-click #(set-strategy! all-fold)} "Clear")))
 
        )
 

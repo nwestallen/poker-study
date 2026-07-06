@@ -6,12 +6,13 @@
             [app.components.felt :refer [Felt]]
             [app.components.actionform :refer [ActionForm]]
             [app.utils.tablelogic :refer [stack-chips derive-table-state]]
+            [app.theme :as theme]
             ["react-dom/client" :as rdom]))
 
 
 (defnc PokerSeat [{:keys [active title fold :stack]}]
   (d/svg {:width "100%", :viewBox (str "0 0 " 100 " " 100), :fill "none" :opacity (if fold 0.3 1)}
-         (d/circle {:cx 50 :cy 50 :fill (if active  "rgb(239 68 68)" "rgb(14 165 233)")  :r 44 :stroke (if active "rgb(60 60 60)" "white") :stroke-width 6 :style {:filter "drop-shadow(2px 2px 2px rgba(0,0,0,0.2))"}})
+         (d/circle {:cx 50 :cy 50 :fill (if active (theme/color :red) (theme/color :blue))  :r 44 :stroke (if active (theme/color :charcoal) "white") :stroke-width 6 :style {:filter "drop-shadow(2px 2px 2px rgba(0,0,0,0.2))"}})
          (d/text {:x 50 :y 45 :fill "white" :text-anchor "middle" :dominant-baseline "middle" :font-size "1.5em" :font-weight "bold"} title)
          (d/text {:x 50 :y 70 :fill "white" :text-anchor "middle" :dominant-baseline "middle" :font-size "1.2em"} (str stack "BB"))
          ))
@@ -125,7 +126,7 @@
                    {:left left :top top :transform "translate(-50%,-50%)"})]
     (d/div {:class-name (css :relative {:width "100%"} :border :border-black :rounded-xl :shadow-md :p-7)}
      (d/div {:class-name (css :relative {:width "100%"} {:container-type "inline-size"} :flex :text-shadow-sm)}
-         ($ Felt {:fill "rgb(34 197 94)"  :border "rgb(60 60 60)" :border-width "10" :width felt-w :height felt-h :padding "10px"})
+         ($ Felt {:fill (theme/color :green)  :border (theme/color :charcoal) :border-width "10" :width felt-w :height felt-h :padding "10px"})
          (d/div {:class-name (css {:width "39%"} :flex :absolute {:top "33%"} {:left "30%"})}
                 (map #(d/div {:class-name (css {:width "20%"})} (card-img %)) cards)
                 )

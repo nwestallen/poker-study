@@ -17,6 +17,7 @@ This is currently a range-memorization tool that I'm building for myself that mi
 * Strategy summary that displays ranges assigned each action mix
 * Scoring based on comparing the number of correct hand combinations
 * Convenience buttons for setting paint mix to selected mix intervals (1/6ths and 1/4ths)
+* Variable number of seats
 
 ## Planned Features
 * Enhancements for postflop scenarios:
@@ -27,7 +28,6 @@ This is currently a range-memorization tool that I'm building for myself that mi
   - Way to display action mixes for individual hands (e.g. AhKh vs. AsKs)
 * Enable 4 or more actions (e.g. raises and bets of different amounts)
 * Poker table scenario customization:
-  - Number of players
   - Blinds & antes
   - Input for stack sizes
 * Mobile and small layouts/more responsive design

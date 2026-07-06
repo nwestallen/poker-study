@@ -1,6 +1,7 @@
 (ns app.components.actionbar
   (:require [helix.core :refer [defnc]]
-            [helix.dom :as d]))
+            [helix.dom :as d]
+            [app.theme :as theme]))
 
 (defnc ActionBar [{:keys [summary]}]
   (let [total (+ (:raise summary 0) (:call summary 0) (:fold summary 0))
@@ -14,10 +15,10 @@
                       (d/rect {:x "0" :y "0" :width "100%" :height "20" :rx "3" :ry "3"})))
                   (d/g {:clipPath "url(#rounded-bar)"}
                     (when (> raise-width 0)
-                      (d/rect {:x 0 :y 0 :width (str raise-width "%") :height 20 :fill "rgb(239 68 68)"}))
+                      (d/rect {:x 0 :y 0 :width (str raise-width "%") :height 20 :fill (theme/color :red)}))
                     (when (> call-width 0)
-                      (d/rect {:x (str raise-width "%") :y 0 :width (str call-width "%") :height 20 :fill "rgb(34 197 94)"}))
+                      (d/rect {:x (str raise-width "%") :y 0 :width (str call-width "%") :height 20 :fill (theme/color :green)}))
                     (when (> fold-width 0)
-                      (d/rect {:x (str (+ raise-width call-width) "%") :y 0 :width (str fold-width "%") :height 20 :fill "rgb(14 165 233)"})))))))
+                      (d/rect {:x (str (+ raise-width call-width) "%") :y 0 :width (str fold-width "%") :height 20 :fill (theme/color :blue)})))))))
 
 
