@@ -20,6 +20,7 @@
         [answer set-answer!] (hooks/use-state all-fold)
         [show-an set-show-an!] (hooks/use-state false)
         [table-size set-table-size!] (hooks/use-state "9")
+        [stack-size set-stack-size!] (hooks/use-state "150")
         [actions set-actions!] (hooks/use-state "")
         [title set-title!] (hooks/use-state "Range Test")
         [mix set-mix!] (hooks/use-state {:raise 35, :call 35, :fold 30})
@@ -31,6 +32,7 @@
                                     (set-search-params! #js {"strategy" encoded-strategy
                                                              "actions" actions
                                                              "tablesize" table-size
+                                                             "depth" stack-size
                                                              "title" title}))))
 
         load-from-url (fn []
@@ -38,10 +40,13 @@
                           (do
                             (set-strategy! (keep-heights (decode-strategy encoded-strategy)))
                             (set-answer! (decode-strategy encoded-strategy))))
-                        (when-let [url-actions (.get search-params "actions")]
+                        (when-let [url-actions (or (.get search-params "actions")
+                                                   (.get search-params "preflop_actions"))]
                           (set-actions! url-actions))
                         (when-let [url-tablesize (.get search-params "tablesize")]
                           (set-table-size! url-tablesize))
+                        (when-let [url-depth (.get search-params "depth")]
+                          (set-stack-size! url-depth))
                         (when-let [url-title (.get search-params "title")]
                           (set-title! url-title)))]
 
@@ -51,7 +56,7 @@
      js/undefined)
 
     (hooks/use-effect
-     [answer actions title table-size]
+     [answer actions title table-size stack-size]
      (update-url-from-state)
      js/undefined)
 
@@ -60,7 +65,7 @@
 
             (d/div {:class-name (css :flex :flex-col :justify-start :gap-4 {:width "40%"})}
                    (d/h2 {:class-name (css :font-bold :text-2xl :my-2 :ml-2 :text-shadow-md)} title)
-                   ($ TableContainer {:stack-size 150 :seats ((keyword table-size) seatnames) :actions actions :set-actions! set-actions!})
+                   ($ TableContainer {:stack-size (or (parse-double stack-size) 150) :seats ((keyword table-size) seatnames) :actions actions :set-actions! set-actions!})
                    ($ StrategySummary {:strat-text strat-text}))
 
             (d/div {:class-name (css :flex :flex-col {:width "40%"} :mt-7)}
