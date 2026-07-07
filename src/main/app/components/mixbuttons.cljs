@@ -1,101 +1,70 @@
 (ns app.components.mixbuttons
-  (:require [helix.core :refer [defnc $ <>]]
+  (:require [helix.core :refer [defnc $]]
             [helix.hooks :as hooks]
             [helix.dom :as d]
             [shadow.css :refer [css]]
             [app.components.actionpie :refer [ActionPie]]
-            [clojure.string :as str]
-            ["react-dom/client" :as rdom]))
+            [app.actions :as action-spec]
+            [app.utils.strategy :as strategy]))
 
-(defn button-style [is-selected value]
-  (case [is-selected value]
-    [true "R/F"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 :border-charcoal
-                      {:overflow "hidden"
-                       :background "linear-gradient(135deg, var(--red) 50%, var(--blue) 50%)"})
-    [false "R/F"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 :border-slate
-                       {:overflow "hidden"
-                        :background "linear-gradient(135deg, var(--red) 50%, var(--blue) 50%)"})
-    [true "R/C"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 :border-charcoal
-                      {:overflow "hidden"
-                       :background "linear-gradient(135deg, var(--red) 50%, var(--green) 50%)"})
-    [false "R/C"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 :border-slate
-                       {:overflow "hidden"
-                        :background "linear-gradient(135deg, var(--red) 50%, var(--green) 50%)"})
-    [true "C/F"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 :border-charcoal
-                      {:overflow "hidden"
-                       :background "linear-gradient(135deg, var(--green) 50%, var(--blue) 50%)"})
-    [false "C/F"] (css :relative :w-11 :h-11 :rounded-lg :shadow-md :border-2 :border-slate
-                       {:overflow "hidden"
-                        :background "linear-gradient(135deg, var(--green) 50%, var(--blue) 50%)"})))
+(defn- toggle-action
+  "Toggle an action in the selection, keeping one to two selected:
+  the only checked box can't be unchecked, a third can't be checked."
+  [selected a]
+  (cond
+    (some #{a} selected) (if (> (count selected) 1)
+                            (filterv (complement #{a}) selected)
+                            selected)
+    (< (count selected) 2) (conj selected a)
+    :else selected))
 
-(defn text-style []
+(defn box-style []
+  (css :w-9 :h-9 :rounded-lg :shadow-md :border-2 :border-slate
+       {:appearance "none"
+        :-webkit-appearance "none"
+        :cursor "pointer"}
+       ["&:checked" :border-charcoal]))
+
+(defn check-style []
   (css :absolute :flex :items-center :justify-center
-       :text-sm :font-bold :text-white
+       :text-xl :font-bold :text-white
        {:top "0"
         :left "0"
         :right "0"
         :bottom "0"
-        :text-shadow "1px 1px 2px rgba(0,0,0,0.5)"}))
+        :pointer-events "none"
+        :opacity "0"
+        :text-shadow "1px 1px 2px rgba(0,0,0,0.5)"}
+       ["input:checked + &" {:opacity "1"}]))
 
-(defnc MixRadio [{:keys [selected set-selected!]}]
+(defnc ActionChecks [{:keys [selected set-selected!]}]
   (d/div {:class-name (css :flex :items-center :justify-evenly)}
-           ;; R/F button
-         (d/label {:class-name (css :relative {:cursor "pointer"})}
-                  (d/input {:type "radio"
-                            :name "mix-radio"
-                            :value "R/F"
-                            :checked (= selected "R/F")
-                            :on-change #(set-selected! "R/F")
-                            :class-name (css :absolute {:opacity "0"})})
-                  (d/div {:class-name (button-style (= selected "R/F") "R/F")}
-                         (d/span {:class-name (text-style)}
-                                 "R/F")))
-           ;; R/C button
-         (d/label {:class-name (css :relative {:cursor "pointer"})}
-                  (d/input {:type "radio"
-                            :name "mix-radio"
-                            :value "R/C"
-                            :checked (= selected "R/C")
-                            :on-change #(set-selected! "R/C")
-                            :class-name (css :absolute {:opacity "0"})})
-                  (d/div {:class-name (button-style (= selected "R/C") "R/C")}
-                         (d/span {:class-name (text-style)}
-                                 "R/C")))
-           ;; C/F button
-         (d/label {:class-name (css :relative {:cursor "pointer"})}
-                  (d/input {:type "radio"
-                            :name "mix-radio"
-                            :value "C/F"
-                            :checked (= selected "C/F")
-                            :on-change #(set-selected! "C/F")
-                            :class-name (css :absolute {:opacity "0"})})
-                  (d/div {:class-name (button-style (= selected "C/F") "C/F")}
-                         (d/span {:class-name (text-style)}
-                                 "C/F")))))
+         (for [a strategy/actions]
+           (d/label {:key (name a) :class-name (css :flex :flex-col :items-center {:cursor "pointer"})}
+                    (d/div {:class-name (css :relative)}
+                           (d/input {:type "checkbox"
+                                     :checked (boolean (some #{a} selected))
+                                     :on-change #(set-selected! (fn [sel] (toggle-action sel a)))
+                                     :class-name (str (box-style) " " (action-spec/bg-class a))})
+                           (d/span {:class-name (check-style)} "✓"))
+                    (d/span {:class-name (css :text-xs :font-bold :text-white :text-shadow-sm)}
+                            (action-spec/label a))))))
 
-(def r-map {"R" "Raise"
-            "C" "Call"
-            "F" "Fold"})
+(def ^:private pie-splits
+  [[100 0] [83 17] [75 25] [67 33] [50 50] [33 67] [25 75] [17 83] [0 100]])
 
 (defn- mix-pie [set-mix! m]
-  (d/div {:class-name (css {:width "20%"} :m-2 {:cursor "pointer"}) :on-click #(set-mix! m)}
+  (d/div {:key (pr-str m) :class-name (css {:width "20%"} :m-2 {:cursor "pointer"}) :on-click #(set-mix! m)}
          ($ ActionPie {:actions m})))
 
 (defnc MixButtons [{:keys [set-mix!]}]
-  (let [[selected set-selected!] (hooks/use-state "R/F")
-        frst (get r-map (first selected))
-        lst (get r-map (last selected))
-        mid (get r-map (first (first (dissoc r-map (first selected) (last selected)))))
-        ky (comp keyword str/lower-case)]
+  (let [[selected set-selected!] (hooks/use-state [:raise :fold])
+        [frst lst] (filter (set selected) strategy/actions)
+        zero-mix (zipmap strategy/actions (repeat 0))
+        mixes (if lst
+                (map (fn [[p q]] (assoc zero-mix frst p lst q)) pie-splits)
+                [(assoc zero-mix frst 100)])]
     (d/div {:class-name (css :flex :my-2 :p-1 :flex-row :flex-wrap :w-full :rounded-xl :shadow-md :justify-evenly :bg-gray)}
-           (d/div {:class-name (css :my-2 :w-full)} ($ MixRadio {:selected selected :set-selected! set-selected!}))
-           (mix-pie set-mix! {(ky frst) 100 (ky mid) 0 (ky lst) 0})
-           (mix-pie set-mix! {(ky frst) 83 (ky mid) 0 (ky lst) 17})
-           (mix-pie set-mix! {(ky frst) 75 (ky mid) 0 (ky lst) 25})
-           (mix-pie set-mix! {(ky frst) 67 (ky mid) 0 (ky lst) 33})
-           (mix-pie set-mix! {(ky frst) 50 (ky mid) 0 (ky lst) 50})
-           (mix-pie set-mix! {(ky frst) 33 (ky mid) 0 (ky lst) 67})
-           (mix-pie set-mix! {(ky frst) 25 (ky mid) 0 (ky lst) 75})
-           (mix-pie set-mix! {(ky frst) 17 (ky mid) 0 (ky lst) 83})
-           (mix-pie set-mix! {(ky frst) 0 (ky mid) 0 (ky lst) 100}))))
-
+           (d/div {:class-name (css :my-2 :w-full)}
+                  ($ ActionChecks {:selected selected :set-selected! set-selected!}))
+           (map (partial mix-pie set-mix!) mixes))))

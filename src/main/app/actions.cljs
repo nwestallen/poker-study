@@ -4,10 +4,20 @@
   order; this namespace owns how each slot is displayed — its color
   (a theme.css variable) and its label. Relabeling what a slot means
   for a scenario (e.g. Raise -> 3-Bet) happens here only."
-  (:require [app.theme :as theme]
+  (:require [shadow.css :refer [css]]
+            [app.theme :as theme]
             [app.utils.strategy :refer [actions]]))
 
 (def action-colors {:allin :fuchsia :raise :red :call :green :fold :blue})
+
+(def bg-class
+  "Static shadow-css class painting an element with an action's theme
+  color. (css ...) is compile-time, so this enumerates the slots and
+  must mirror action-colors; extend both when a slot is appended."
+  {:allin (css :bg-fuchsia)
+   :raise (css :bg-red)
+   :call  (css :bg-green)
+   :fold  (css :bg-blue)})
 
 (def action-labels {:allin "All-In" :raise "Raise" :call "Call" :fold "Fold"})
 
