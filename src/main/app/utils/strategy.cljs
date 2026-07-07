@@ -2,6 +2,10 @@
   (:require [clojure.string :as str]
             [flatland.ordered.map :refer [ordered-map]]))
 
+;; Canonical action slots, in drawing/encoding order (leftmost segment first).
+;; Append-only: the URL encoding is positional in this order.
+(def actions [:allin :raise :call :fold])
+
 (def all-fold
 #ordered/map ([:AA {:fold 100}] [:AKs {:fold 100}] [:AQs {:fold 100}] [:AJs {:fold 100}] [:ATs {:fold 100}] [:A9s {:fold 100}] [:A8s {:fold 100}] [:A7s {:fold 100}] [:A6s {:fold 100}] [:A5s {:fold 100}] [:A4s {:fold 100}] [:A3s {:fold 100}] [:A2s {:fold 100}] [:AKo {:fold 100}] [:KK {:fold 100}] [:KQs {:fold 100}] [:KJs {:fold 100}] [:KTs {:fold 100}] [:K9s {:fold 100}] [:K8s {:fold 100}] [:K7s {:fold 100}] [:K6s {:fold 100}] [:K5s {:fold 100}] [:K4s {:fold 100}] [:K3s {:fold 100}] [:K2s {:fold 100}] [:AQo {:fold 100}] [:KQo {:fold 100}] [:QQ {:fold 100}] [:QJs {:fold 100}] [:QTs {:fold 100}] [:Q9s {:fold 100}] [:Q8s {:fold 100}] [:Q7s {:fold 100}] [:Q6s {:fold 100}] [:Q5s {:fold 100}] [:Q4s {:fold 100}] [:Q3s {:fold 100}] [:Q2s {:fold 100}] [:AJo {:fold 100}] [:KJo {:fold 100}] [:QJo {:fold 100}] [:JJ {:fold 100}] [:JTs {:fold 100}] [:J9s {:fold 100}] [:J8s {:fold 100}] [:J7s {:fold 100}] [:J6s {:fold 100}] [:J5s {:fold 100}] [:J4s {:fold 100}] [:J3s {:fold 100}] [:J2s {:fold 100}] [:ATo {:fold 100}] [:KTo {:fold 100}] [:QTo {:fold 100}] [:JTo {:fold 100}] [:TT {:fold 100}] [:T9s {:fold 100}] [:T8s {:fold 100}] [:T7s {:fold 100}] [:T6s {:fold 100}] [:T5s {:fold 100}] [:T4s {:fold 100}] [:T3s {:fold 100}] [:T2s {:fold 100}] [:A9o {:fold 100}] [:K9o {:fold 100}] [:Q9o {:fold 100}] [:J9o {:fold 100}] [:T9o {:fold 100}] [:99 {:fold 100}] [:98s {:fold 100}] [:97s {:fold 100}] [:96s {:fold 100}] [:95s {:fold 100}] [:94s {:fold 100}] [:93s {:fold 100}] [:92s {:fold 100}] [:A8o {:fold 100}] [:K8o {:fold 100}] [:Q8o {:fold 100}] [:J8o {:fold 100}] [:T8o {:fold 100}] [:98o {:fold 100}] [:88 {:fold 100}] [:87s {:fold 100}] [:86s {:fold 100}] [:85s {:fold 100}] [:84s {:fold 100}] [:83s {:fold 100}] [:82s {:fold 100}] [:A7o {:fold 100}] [:K7o {:fold 100}] [:Q7o {:fold 100}] [:J7o {:fold 100}] [:T7o {:fold 100}] [:97o {:fold 100}] [:87o {:fold 100}] [:77 {:fold 100}] [:76s {:fold 100}] [:75s {:fold 100}] [:74s {:fold 100}] [:73s {:fold 100}] [:72s {:fold 100}] [:A6o {:fold 100}] [:K6o {:fold 100}] [:Q6o {:fold 100}] [:J6o {:fold 100}] [:T6o {:fold 100}] [:96o {:fold 100}] [:86o {:fold 100}] [:76o {:fold 100}] [:66 {:fold 100}] [:65s {:fold 100}] [:64s {:fold 100}] [:63s {:fold 100}] [:62s {:fold 100}] [:A5o {:fold 100}] [:K5o {:fold 100}] [:Q5o {:fold 100}] [:J5o {:fold 100}] [:T5o {:fold 100}] [:95o {:fold 100}] [:85o {:fold 100}] [:75o {:fold 100}] [:65o {:fold 100}] [:55 {:fold 100}] [:54s {:fold 100}] [:53s {:fold 100}] [:52s {:fold 100}] [:A4o {:fold 100}] [:K4o {:fold 100}] [:Q4o {:fold 100}] [:J4o {:fold 100}] [:T4o {:fold 100}] [:94o {:fold 100}] [:84o {:fold 100}] [:74o {:fold 100}] [:64o {:fold 100}] [:54o {:fold 100}] [:44 {:fold 100}] [:43s {:fold 100}] [:42s {:fold 100}] [:A3o {:fold 100}] [:K3o {:fold 100}] [:Q3o {:fold 100}] [:J3o {:fold 100}] [:T3o {:fold 100}] [:93o {:fold 100}] [:83o {:fold 100}] [:73o {:fold 100}] [:63o {:fold 100}] [:53o {:fold 100}] [:43o {:fold 100}] [:33 {:fold 100}] [:32s {:fold 100}] [:A2o {:fold 100}] [:K2o {:fold 100}] [:Q2o {:fold 100}] [:J2o {:fold 100}] [:T2o {:fold 100}] [:92o {:fold 100}] [:82o {:fold 100}] [:72o {:fold 100}] [:62o {:fold 100}] [:52o {:fold 100}] [:42o {:fold 100}] [:32o {:fold 100}] [:22 {:fold 100}])
   )
@@ -99,7 +103,7 @@
   (map (fn [[k v]] (vector k (update-vals v #(/ (* % (combos (name k))) 100)))) strat))
 
 (defn standardize [strat]
-  (map (fn [[k v]] (vector k (merge-with + {:raise 0 :call 0 :fold 0} v))) strat)
+  (map (fn [[k v]] (vector k (merge-with + (zipmap actions (repeat 0)) v))) strat)
   )
 
 (def combodize
@@ -182,11 +186,10 @@
 (defn consolidate-ranges [& ranges]
   (mapcat identity (into () (apply merge-with merge ranges))))
 
-(defn convert-ranges [{:keys [raise call fold suited?]}]
+(defn convert-ranges [{:keys [suited?] :as ranges}]
   (strategy blank-strat
-  (consolidate-ranges (parse-hands raise :raise suited?)
-                      (parse-hands call :call suited?)
-                      (parse-hands fold :fold suited?))))
+            (apply consolidate-ranges
+                   (map #(parse-hands (get ranges % "") % suited?) actions))))
 
 (defn percent-summary [strat]
   (let [freqs (action-summary strat)]
@@ -210,12 +213,13 @@
   )
 
 (defn drop-min [act]
-  (let [d (apply min-key (juxt second first) act)]
-    (update-vals (dissoc act (first d)) #(+ % (/ (second d) 2)))
+  (let [d (apply min-key (juxt second first) act)
+        remaining (dissoc act (first d))]
+    (update-vals remaining #(+ % (/ (second d) (count remaining))))
     ))
 
 (defn drop-third [act]
-  (if (> (count act) 2) (drop-min act) act))
+  (if (> (count act) 2) (recur (drop-min act)) act))
 
 (defn round-hand [h]
   (let [hand (name (key h))
@@ -232,8 +236,8 @@
 (defn group-by-action [strat]
   (update-vals (group-by #(into {} (filter (comp pos? val) (val %))) strat) #(map first %)))
 
-(defn act-str [act]
-(str/join "/" (remove str/blank? (map (fn [[k v]] (if (> v 0) (str (str/capitalize (name k))"(" (round-two v) "%)"))) act))))
+(defn act-str [label-fn act]
+(str/join "/" (remove str/blank? (map (fn [[k v]] (if (> v 0) (str (label-fn k) "(" (round-two v) "%)"))) act))))
 
 (defn group-adjacent
   [nums]
@@ -276,27 +280,24 @@
   (update-vals act #(* 100 (/ % (apply + (vals act)))))
   )
 
-(defn abbrv-strat [strat]
-  (as-> strat r
-    (update-vals r normalize-act)
-    (group-by-action r)
-    (update-vals r abbrv-range)
-    ;;(update-keys r normalize-act)
-    (sort-by (fn [[k v]]
-               (let [raise-pct (get k :raise 0)
-                     call-pct (get k :call 0)]
-                 (cond
-                   (> raise-pct 0) [0 (- raise-pct) (- call-pct)]
-                   (> call-pct 0) [1 0 (- call-pct)]
-                   :else [2 0 0]))) r)
-    (into [] (keep (fn [[k v]]
-                     (let [label (act-str k)]
-                       (when-not (str/blank? label)
-                         {:actions k :text (str label ": " v)}))))
-          r)))
+(defn abbrv-strat
+  ([strat] (abbrv-strat strat (comp str/capitalize name)))
+  ([strat label-fn]
+   (as-> strat r
+     (update-vals r normalize-act)
+     (group-by-action r)
+     (update-vals r abbrv-range)
+     (sort-by (fn [[k v]] (mapv #(- (get k % 0)) actions)) r)
+     (into [] (keep (fn [[k v]]
+                      (let [label (act-str label-fn k)]
+                        (when-not (str/blank? label)
+                          {:actions k :text (str label ": " v)}))))
+           r))))
 
 (defn convert-fold [act]
-  (hash-map :fold (+ (:raise act) (:call act) (:fold act)))
+  ;; Collapse a mix to its total height, parked on the :fold slot for
+  ;; the "in range, actions hidden" test view.
+  (hash-map :fold (apply + (vals act)))
   )
 
 (defn keep-heights [strat]
@@ -321,18 +322,15 @@
     (let [;; Only encode hands that differ from blank (empty actions)
           non-blank-hands (filter (fn [[hand actions]]
                                     (not (empty? actions))) strat)
-          ;; Group hands by action profile
-          action-groups (group-by (fn [[hand actions]]
-                                    {:raise (:raise actions 0)
-                                     :call (:call actions 0)
-                                     :fold (:fold actions 0)}) non-blank-hands)
-          encoded-groups (map (fn [[actions hand-entries]]
-                                (let [raise-pct (encode-percentage (:raise actions))
-                                      call-pct (encode-percentage (:call actions))
-                                      fold-pct (encode-percentage (:fold actions))
+          ;; Group hands by action profile, zero-filled over the canonical slots
+          action-groups (group-by (fn [[hand act]]
+                                    (zipmap actions (map #(get act % 0) actions)))
+                                  non-blank-hands)
+          encoded-groups (map (fn [[act hand-entries]]
+                                (let [pcts (map #(encode-percentage (get act %)) actions)
                                       hands (map first hand-entries)
                                       range-str (abbrv-range hands)]
-                                  (str raise-pct "," call-pct "," fold-pct ":" range-str))) action-groups)]
+                                  (str (str/join "," pcts) ":" range-str))) action-groups)]
       (str/join "|" encoded-groups))
     (catch :default e
       (js/console.error "Error encoding strategy:" e)
@@ -347,14 +345,18 @@
       (let [action-groups (str/split encoded-str #"\|")
             decoded-actions (mapcat (fn [group]
                                       (let [[action-str range-str] (str/split group #":" 2)
-                                            [raise-str call-str fold-str] (str/split action-str #",")
-                                            raise-pct (decode-percentage (js/parseInt raise-str))
-                                            call-pct (decode-percentage (js/parseInt call-str))
-                                            fold-pct (decode-percentage (js/parseInt fold-str))
+                                            pcts (map #(decode-percentage (js/parseInt %))
+                                                      (str/split action-str #","))
+                                            ;; Legacy 3-field links predate :allin and are
+                                            ;; positional raise,call,fold; 4 fields follow
+                                            ;; the canonical action order.
+                                            slots (if (= (count pcts) 3) [:raise :call :fold] actions)
                                             hands (hand-ranges (str/split range-str #",\s*"))
-                                            actions {:raise raise-pct :call call-pct :fold fold-pct}]
-                                        (map #(vector (keyword %) actions) hands))) action-groups)]
-        (apply assoc blank-strat (flatten decoded-actions)))
+                                            act (zipmap slots pcts)]
+                                        (map #(vector (keyword %) act) hands))) action-groups)]
+        (if (seq decoded-actions)
+          (apply assoc blank-strat (flatten decoded-actions))
+          blank-strat))
       (catch :default e
         (js/console.error "Error decoding strategy:" e encoded-str)
         blank-strat))))
