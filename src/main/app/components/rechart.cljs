@@ -2,13 +2,14 @@
   (:require
     ["echarts" :as echarts]
     ["react-dom/client" :as rdom]
-    [helix.core :refer [$ defnc]]
+    [helix.core :refer [defnc]]
     [helix.dom :as d]
     [helix.hooks :as hooks]
+    [shadow.css :refer [css]]
     [cljs-bean.core :refer [->js]]))
 
 (defnc EChart
-  [{:keys [option theme style] :as _props}]
+  [{:keys [option theme] :as _props}]
   (let [container-ref (hooks/use-ref nil)]
     (hooks/use-effect
       [option theme]
@@ -18,20 +19,6 @@
           (fn [] (.dispose chart))))
       )
     (d/div
-      {:ref   container-ref
-       :style (or style #js {:width "100%" :height "100%"})})))
-
-(def bar-option
-   {:title {:text "ECharts Bar Example"}
-       :tooltip {}
-       :xAxis   {:data ["Mon" "Tue" "Wed" "Thu" "Fri" "Sat" "Sun"]}
-       :yAxis   {}
-       :series  [{:name "Sales" :type "bar"
-                          :data [120 200 150 80 70 110 130]}]
-       :color ["teal"]})
-
-(defnc Barchart []
-  ($ EChart
-     {:option bar-option
-      :style  {:width "600px" :height "400px"}}))
+      {:ref        container-ref
+       :class-name (css :w-full :h-full)})))
 

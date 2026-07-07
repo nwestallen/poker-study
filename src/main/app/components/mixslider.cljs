@@ -9,16 +9,14 @@
             ["react-dom/client" :as rdom]))
 
 (defnc ActionInputs [{:keys [mix set-mix]}]
-  (let [width (str (/ 100 (count strategy/actions)) "%")]
-    (d/div {:class-name (css :flex :flex-row :w-full :text-xs)}
-           (for [a strategy/actions]
-             (d/div {:key (name a)
-                     :class-name (css :rounded-md :p-1)
-                     :style {:width width :background (action-spec/css-var a)}}
-                    (d/p {:class-name (css :text-white :text-center)} (action-spec/label a))
-                    (d/input {:type "text" :class-name (css :w-full :text-white :text-center {:background "transparent"})
-                              :value (get mix a 0)
-                              :on-change (fn [e] (set-mix (assoc mix a (js/parseInt e.target.value))))}))))))
+  (d/div {:class-name (css :flex :flex-row :w-full :text-xs)}
+         (for [a strategy/actions]
+           (d/div {:key (name a)
+                   :class-name (str (css :rounded-md :p-1 :flex-1) " " (action-spec/bg-class a))}
+                  (d/p {:class-name (css :text-white :text-center)} (action-spec/label a))
+                  (d/input {:type "text" :class-name (css :w-full :text-white :text-center {:background "transparent"})
+                            :value (get mix a 0)
+                            :on-change (fn [e] (set-mix (assoc mix a (js/parseInt e.target.value))))})))))
 
 (defnc HeightInput [{:keys [height set-height]}]
   (d/div {:class-name (css :flex :flex-col :p-1 :rounded-md :text-white :shadow-lg :text-xs :bg-charcoal)}

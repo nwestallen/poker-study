@@ -27,11 +27,6 @@
   palette doesn't change at runtime."
   (memoize (fn [action] (theme/color (action-colors action)))))
 
-(defn css-var
-  "CSS var() reference for an action's theme color, for inline HTML styles."
-  [action]
-  (str "var(--" (name (action-colors action)) ")"))
-
 (defn label [action]
   (action-labels action))
 

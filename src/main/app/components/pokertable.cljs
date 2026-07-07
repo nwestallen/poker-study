@@ -12,7 +12,7 @@
 
 (defnc PokerSeat [{:keys [active title fold :stack]}]
   (d/svg {:width "100%", :viewBox (str "0 0 " 100 " " 100), :fill "none" :opacity (if fold 0.3 1)}
-         (d/circle {:cx 50 :cy 50 :fill (if active (theme/color :red) (theme/color :blue))  :r 44 :stroke (if active (theme/color :charcoal) "white") :stroke-width 6 :style {:filter "drop-shadow(2px 2px 2px rgba(0,0,0,0.2))"}})
+         (d/circle {:cx 50 :cy 50 :fill (if active (theme/color :red) (theme/color :blue))  :r 44 :stroke (if active (theme/color :charcoal) "white") :stroke-width 6 :class-name (css {:filter "drop-shadow(2px 2px 2px rgba(0,0,0,0.2))"})})
          (d/text {:x 50 :y 45 :fill "white" :text-anchor "middle" :dominant-baseline "middle" :font-size "1.5em" :font-weight "bold"} title)
          (d/text {:x 50 :y 70 :fill "white" :text-anchor "middle" :dominant-baseline "middle" :font-size "1.2em"} (str stack "BB"))
          ))
@@ -121,9 +121,7 @@
                     (d/p {:class-name (css {:background "rgb(120 120 120)"} {:width "70%"} :p-0.5 :h-fit :rounded-md :shadow-md)}(str amount "BB")))))
 
 (defnc PokerTable [{:keys [seats cards active-seat bets stacks folds]}]
-  (let [n (count seats)
-        centered (fn [{:keys [left top]}]
-                   {:left left :top top :transform "translate(-50%,-50%)"})]
+  (let [n (count seats)]
     (d/div {:class-name (css :relative {:width "100%"} :border :border-black :rounded-xl :shadow-md :p-7)}
      (d/div {:class-name (css :relative {:width "100%"} {:container-type "inline-size"} :flex :text-shadow-sm)}
          ($ Felt {:fill (theme/color :green)  :border (theme/color :charcoal) :border-width "10" :width felt-w :height felt-h :padding "10px"})
@@ -134,8 +132,8 @@
          (map-indexed
            (fn [i s]
              (d/div {:key (str "seat-" s)
-                     :class-name (css {:width "9%"} {:height "16%"} :absolute)
-                     :style (centered (->pct (seat-point i n)))}
+                     :class-name (css {:width "9%"} {:height "16%"} :absolute {:transform "translate(-50%,-50%)"})
+                     :style (->pct (seat-point i n))}
                     ($ PokerSeat {:title (name s) :active (= active-seat s)
                                   :stack (get stacks s) :fold (contains? folds s)})))
            seats)
@@ -143,8 +141,8 @@
          (map-indexed
            (fn [i s]
              (d/div {:key (str "bet-" s)
-                     :class-name (css :absolute)
-                     :style (centered (->pct (lerp-to-center (seat-point i n) bet-k)))}
+                     :class-name (css :absolute {:transform "translate(-50%,-50%)"})
+                     :style (->pct (lerp-to-center (seat-point i n) bet-k))}
                     ($ Bet {:amount (get bets s)})))
            seats)
          )))

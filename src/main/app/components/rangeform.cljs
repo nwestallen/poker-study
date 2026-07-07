@@ -13,8 +13,7 @@
           (d/h3 {:class-name (css :font-bold :text-shadow-md)} "Solver Range Input")
           (for [a strategy/actions]
             (d/div {:key (name a)}
-                   (d/p {:class-name (css :w-fit :p-1 :rounded-md :text-xs :my-1 :shadow-sm)
-                         :style {:background (action-spec/css-var a)}}
+                   (d/p {:class-name (str (css :w-fit :p-1 :rounded-md :text-xs :my-1 :shadow-sm) " " (action-spec/bg-class a))}
                         (str (action-spec/label a) " Range"))
                    (d/input {:type "text" :class-name (css :text-black {:box-shadow "inset 0 0 3px black"} :rounded-sm {:width "98%"}) :value (get state a) :on-change (fn [e] (set-state (assoc state a e.target.value)))})))
     (d/div {:class-name (css :flex :flex-row)}

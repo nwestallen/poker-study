@@ -15,8 +15,7 @@
            (d/div {:class-name (css :flex :flex-row :mb-2 :text-shadow-sm)}
                   (for [a strategy/actions]
                     (d/div {:key (name a) :class-name (css :flex :flex-row)}
-                     (d/div {:class-name (css :w-5 :h-5 :rounded-full :mx-1 :mt-0.5 :shadow-md)
-                             :style {:background (action-spec/css-var a)}})
+                     (d/div {:class-name (str (css :w-5 :h-5 :rounded-full :mx-1 :mt-0.5 :shadow-md) " " (action-spec/bg-class a))})
                      (d/p {:class-name (css :font-semibold :mr-2)} (action-spec/label a)))))
                   ($ PureChart {:strategy strategy :set-strategy set-strategy! :update-strat update :keep-height? keep-height?})
                   (d/div {:class-name (css :my-1 :shadow-md)} ($ ActionBar {:summary summary})))))

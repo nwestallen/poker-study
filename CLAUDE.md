@@ -46,8 +46,9 @@ exactly one place: `src/main/app/theme.css`, as `:root` custom properties, pulle
 - **Data-driven HTML styling** (picking a color from the action spec at
   runtime): select a static class from the `app.actions/bg-class` map — the
   actions are a fixed enumerable set, so no inline `:style` is needed. Inline
-  `:style {:background (app.actions/css-var action)}` is a last resort for
-  values that are genuinely not enumerable at compile time; avoid it otherwise.
+  `:style` is reserved for values genuinely computed at runtime; the pokertable
+  seat/bet positions (continuous, parametric in seat index and count) are the
+  only remaining uses.
 
 ### Actions
 
@@ -56,9 +57,9 @@ The canonical action slots are `app.utils.strategy/actions`:
 segment first) and URL-encoding order, so it is **append-only**. The data layer
 knows only these keywords; all presentation (color per action, display label)
 lives in `app.actions` (`action-colors`, `action-labels`, `bg-class`, `color`,
-`css-var`, `label`, `mix->segments`). `bg-class` is the static per-action
-`(css :bg-*)` class map — prefer it over inline `:style`/`css-var` when the
-styling target is an HTML background. Changing what a slot *means* for study purposes
+`label`, `mix->segments`). `bg-class` is the static per-action
+`(css :bg-*)` class map — use it (joined onto the base class with `str`)
+whenever an HTML element needs an action's color. Changing what a slot *means* for study purposes
 (e.g. red = "3-Bet") is a relabel in `app.actions`, not a data-model change.
 Chart components render any number of actions programmatically from ordered
 `{:pct :color}` segments (`app.components.cardchart/segment-rects`) — never
