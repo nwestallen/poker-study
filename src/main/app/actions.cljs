@@ -7,7 +7,7 @@
   (:require [app.theme :as theme]
             [app.utils.strategy :refer [actions]]))
 
-(def action-colors {:allin :maroon :raise :red :call :green :fold :blue})
+(def action-colors {:allin :fuchsia :raise :red :call :green :fold :blue})
 
 (def action-labels {:allin "All-In" :raise "Raise" :call "Call" :fold "Fold"})
 

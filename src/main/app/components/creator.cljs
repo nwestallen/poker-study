@@ -25,7 +25,7 @@
         [table-size set-table-size!] (hooks/use-state "9")
         [stack-size set-stack-size!] (hooks/use-state "150")
         [title set-title!] (hooks/use-state "")
-        [mix set-mix!] (hooks/use-state {:allin 0, :raise 35, :call 35, :fold 30})
+        [mix set-mix!] (hooks/use-state {:allin 25, :raise 25, :call 25, :fold 25})
         [height set-height!] (hooks/use-state 100)
         update (hooks/use-memo [mix height] (update-vals mix #(js/parseFloat (.toFixed (* (/ height 100) %) 2))))
         strat-text (hooks/use-memo [strategy] (abbrv-strat strategy action-spec/label))
