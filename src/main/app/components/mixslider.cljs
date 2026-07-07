@@ -4,41 +4,59 @@
             [helix.dom :as d]
             [shadow.css :refer [css]]
             [app.components.cardchart :refer [MixSquare]]
-            [app.theme :as theme]
+            [app.actions :as action-spec]
+            [app.utils.strategy :as strategy]
             ["react-dom/client" :as rdom]))
 
-(defn pct [n d]
-  (* 100 (/ n d)))
-
 (defnc ActionInputs [{:keys [mix set-mix]}]
-  (d/div {:class-name (css :flex :flex-row :w-full :text-xs)}
-         (d/div {:class-name (css {:width "33%"} :rounded-md :p-1 :bg-red)}
-                (d/p {:class-name (css :text-white :text-center)} "Raise")
-                (d/input {:type "text" :class-name (css :w-full :text-white :bg-red :text-center) :value (:raise mix) :on-change (fn [e] (set-mix (assoc mix :raise (js/parseInt e.target.value))))}))
-         (d/div {:class-name (css :rounded-md :p-1 {:width "33%"} :bg-green)}
-                (d/p {:class-name (css :text-center :text-white)} "Call")
-                (d/input {:type "text" :class-name (css :w-full :text-white :bg-green :text-center) :value (:call mix) :on-change (fn [e] (set-mix (assoc mix :call (js/parseInt e.target.value))))}))
-         (d/div {:class-name (css :rounded-md :p-1 {:width "33%"} :bg-blue)}
-                (d/p {:class-name (css :text-white :text-center)} "Fold")
-                (d/input {:type "text" :class-name (css :text-white :w-full :bg-blue :text-center) :value (:fold mix) :on-change (fn [e] (set-mix (assoc mix :fold (js/parseInt e.target.value))))}))))
+  (let [width (str (/ 100 (count strategy/actions)) "%")]
+    (d/div {:class-name (css :flex :flex-row :w-full :text-xs)}
+           (for [a strategy/actions]
+             (d/div {:key (name a)
+                     :class-name (css :rounded-md :p-1)
+                     :style {:width width :background (action-spec/css-var a)}}
+                    (d/p {:class-name (css :text-white :text-center)} (action-spec/label a))
+                    (d/input {:type "text" :class-name (css :w-full :text-white :text-center {:background "transparent"})
+                              :value (get mix a 0)
+                              :on-change (fn [e] (set-mix (assoc mix a (js/parseInt e.target.value))))}))))))
 
 (defnc HeightInput [{:keys [height set-height]}]
   (d/div {:class-name (css :flex :flex-col :p-1 :rounded-md :text-white :shadow-lg :text-xs :bg-charcoal)}
          (d/p {:class-name (css :text-center)} "Range")
          (d/input {:type "text" :class-name (css :w-full :text-center :text-white :bg-charcoal) :value height :on-change (fn [e] (set-height (js/parseInt e.target.value)))})))
 
-(defnc MixSlider [{:keys [mix set-mix]}]
-  (defn raise-update [val]
-    (set-mix {:raise val :call (max (- 100 (:fold mix) val) 0) :fold (if (>= (+ (:fold mix) val) 100) (- 100 val) (:fold mix))}))
-  (defn fold-update [val]
-    (set-mix {:raise (if (>= (+ (:raise mix) val) 100) (- 100 val) (:raise mix)) :call (max (- 100 (:raise mix) val) 0) :fold val}))
-  (d/div {:class-name (css :w-full :relative :shadow-lg)}
-   (d/svg {:xlmns "http://www.w3.org/2000/svg" :viewBox "0 0 100 12" :width "100%" :height "14px" :preserveAspectRatio "none"}
-          (d/rect {:width (:raise mix) :height 100 :fill (theme/color :red)})
-          (d/rect {:width (:call mix) :height 100 :fill (theme/color :green) :x (:raise mix)})
-          (d/rect {:width (:fold mix) :height 100 :fill (theme/color :blue) :x (+ (:raise mix) (:call mix))}))
-   (d/input {:type "range" :min 0 :max 100 :class-name (css {:top "50%"} {:-webkit-appearance "none"} {:appearance "none"} :w-full :absolute {:height "0px"} {:pointer-events "none"} ["&::-webkit-slider-thumb" {:-webkit-appearance "none"} {:background-color "lightgrey"} {:width "14px"} {:height "14px"} {:cursor "pointer"} {:pointer-events "all"}]) :value (:raise mix) :on-change (fn [e] (raise-update (js/parseInt e.target.value)))})
-   (d/input {:type "range" :min 0 :max 100 :class-name (css {:top "50%"} {:-webkit-appearance "none"} {:appearance "none"} :w-full {:direction "rtl"} :absolute {:height "0px"} {:pointer-events "none"} ["&::-webkit-slider-thumb" {:-webkit-appearance "none"} {:background-color "lightgrey"} {:width "14px"} {:height "14px"} {:cursor "pointer"} {:pointer-events "all"}]) :value (:fold mix) :on-change (fn [e] (fold-update (js/parseInt e.target.value)))})))
+(defn thumb-style []
+  (css {:top "50%"} {:-webkit-appearance "none"} {:appearance "none"} :w-full :absolute {:height "0px"} {:pointer-events "none"}
+       ["&::-webkit-slider-thumb" {:-webkit-appearance "none"} {:background-color "lightgrey"} {:width "14px"} {:height "14px"} {:cursor "pointer"} {:pointer-events "all"}]))
+
+(defnc MixSlider
+  "One thumb per boundary between adjacent actions (n-1 thumbs). Thumb i's
+  value is the cumulative pct of the first i+1 actions; moving it pushes any
+  boundaries it crosses, and the mix is recovered as successive differences."
+  [{:keys [mix set-mix]}]
+  (let [pcts (map #(get mix % 0) strategy/actions)
+        bounds (vec (butlast (rest (reductions + 0 pcts))))
+        update-boundary (fn [i v]
+                          (let [bs (map-indexed (fn [j b]
+                                                  (cond (< j i) (min b v)
+                                                        (= j i) v
+                                                        :else (max b v)))
+                                                bounds)
+                                edges (concat [0] bs [100])
+                                new-pcts (map - (rest edges) edges)]
+                            (set-mix (zipmap strategy/actions new-pcts))))]
+    (d/div {:class-name (css :w-full :relative :shadow-lg)}
+           (d/svg {:xlmns "http://www.w3.org/2000/svg" :viewBox "0 0 100 12" :width "100%" :height "14px" :preserveAspectRatio "none"}
+                  (map (fn [i x {:keys [pct color]}]
+                         (d/rect {:key i :x x :width pct :height 100 :fill color}))
+                       (range)
+                       (reductions + 0 pcts)
+                       (action-spec/mix->segments mix)))
+           (for [[i b] (map-indexed vector bounds)]
+             (d/input {:type "range" :min 0 :max 100 :key i
+                       :class-name (thumb-style)
+                       :value b
+                       :on-change (fn [e] (update-boundary i (js/parseInt e.target.value)))})))))
 
 (defnc HeightSlider [{:keys [height set-height]}]
   (d/input {:type "range" :class-name (css :shadow-lg {:writing-mode "vertical-lr"} {:direction "rtl"} {:vertical-align "bottom"} {:-webkit-appearance "none"} {:appearance "none"} :bg-charcoal {:width "14px"}

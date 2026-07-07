@@ -36,7 +36,7 @@
                 (d/div {:class-name (css {:width "50%"} :m-2 {:height "50%"})} ($ PureChart {:strategy guess :hidelist hidelist}))
                 (d/div {:class-name (css {:width "30%"} :flex :flex-col :items-center)}
                        (d/div {:class-name (css {:width "200px"} {:height "200px"})} ($ PercentGauge {:percentage accuracy}))
-                       (d/div {:class-name (css {:width "250px"} {:height "150px"})} ($ FreqBar {:left (percent-summary guess) :right (percent-summary answer)}))
+                       (d/div {:class-name (css {:width "250px"})} ($ FreqBar {:left (percent-summary guess) :right (percent-summary answer)}))
                        ($ ResultSet {:name "Mistakes: " :guess guess :answer answer :set-hidelist! set-hidelist! :filter-fn #(<= 2 (second %) 5)})
                        ($ ResultSet {:name "Blunders: " :guess guess :answer answer :set-hidelist! set-hidelist! :filter-fn #(> (second %) 5)})
                        (d/button {:on-click #(set-strategy! answer) :class-name (css :m-3 :p-2 :bg-charcoal :text-white :rounded-md)} "Match Answer")

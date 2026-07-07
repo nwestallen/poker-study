@@ -10,6 +10,7 @@
             [app.components.strategysummary :refer [StrategySummary]]
             [app.components.mixslider :refer [SimpleSlider]]
             [app.components.mixbuttons :refer [MixButtons]]
+            [app.actions :as action-spec]
             [app.utils.strategy :refer [all-fold abbrv-strat encode-strategy decode-strategy keep-heights HJvCO]]
             [app.utils.tablelogic :refer [seatnames]]
             ["react-router-dom" :as router]))
@@ -23,8 +24,8 @@
         [stack-size set-stack-size!] (hooks/use-state "150")
         [actions set-actions!] (hooks/use-state "")
         [title set-title!] (hooks/use-state "Range Test")
-        [mix set-mix!] (hooks/use-state {:raise 35, :call 35, :fold 30})
-        strat-text (hooks/use-memo [strategy] (abbrv-strat strategy))
+        [mix set-mix!] (hooks/use-state {:allin 0, :raise 35, :call 35, :fold 30})
+        strat-text (hooks/use-memo [strategy] (abbrv-strat strategy action-spec/label))
 
         update-url-from-state (fn []
                                 (let [encoded-strategy (encode-strategy answer)]

@@ -33,8 +33,8 @@ editing *it* requires a restart (`npx shadow-cljs stop`, then `npm run dev`).
 
 ### Theming
 
-The palette (red, green, blue, charcoal, gray, slate) is defined in exactly one
-place: `src/main/app/theme.css`, as `:root` custom properties, pulled into
+The palette (maroon, red, green, blue, charcoal, gray, slate) is defined in
+exactly one place: `src/main/app/theme.css`, as `:root` custom properties, pulled into
 `ui.css` via `:shadow.css/include` ns metadata on `app.core`. Consume it via:
 
 - **`(css ...)` forms**: generated aliases `:bg-red`, `:text-charcoal`,
@@ -43,6 +43,23 @@ place: `src/main/app/theme.css`, as `:root` custom properties, pulled into
   `var(--name)`. Gradients reference `var(--red)` etc. directly in value strings.
 - **Runtime strings** (ECharts options, SVG attributes — these can't resolve
   `var()`): `(app.theme/color :red)`, which reads the variable from computed style.
+- **Data-driven HTML styling** (picking a color from the action spec at runtime,
+  where a static `(css :bg-red)` class can't be selected by data): inline
+  `:style {:background (app.actions/css-var action)}`, which still resolves
+  through the `theme.css` variables.
+
+### Actions
+
+The canonical action slots are `app.utils.strategy/actions`:
+`[:allin :raise :call :fold]` — this vector fixes drawing order (leftmost
+segment first) and URL-encoding order, so it is **append-only**. The data layer
+knows only these keywords; all presentation (color per action, display label)
+lives in `app.actions` (`action-colors`, `action-labels`, `color`, `css-var`,
+`label`, `mix->segments`). Changing what a slot *means* for study purposes
+(e.g. red = "3-Bet") is a relabel in `app.actions`, not a data-model change.
+Chart components render any number of actions programmatically from ordered
+`{:pct :color}` segments (`app.components.cardchart/segment-rects`) — never
+enumerate per-action rects or combinations.
 
 Never hardcode the palette's rgb values; adding a variable to `theme.css`
 automatically creates its aliases. Deliberately *outside* the theme: one-off
@@ -92,8 +109,11 @@ layout depends on the canonical hand ordering baked into `all-fold`/`blank-strat
 - Simplify: `simplify-strat` naively rounds mixes to preset intervals (pairs→1/6,
   suited→1/4, offsuit→whichever is closest) — the README "simplify" button.
 - URL encoding: `encode-strategy`/`decode-strategy` serialize a strategy to/from a
-  compact `raise,call,fold:rangestr|...` format built on the range-compression
-  functions. `keep-heights`/`convert-fold` collapse a mix back to a single
+  compact `allin,raise,call,fold:rangestr|...` format (positional in the
+  canonical `actions` order) built on the range-compression functions. Decode
+  dispatches on field count: 3 fields is the legacy pre-`:allin`
+  `raise,call,fold` format, so old shared links still work.
+  `keep-heights`/`convert-fold` collapse a mix back to a single
   height for the test view.
 
 `six-strat` is a large hardcoded map of reference RFI / 3-bet-response ranges
@@ -115,8 +135,12 @@ Helix `defnc` components. Grouped roughly: the strategy grid + painting
 (`paintchart`, `paintchart`/`cardchart`, `mixslider`, `mixbuttons`, `actionbar`),
 the table visualization (`pokertable`, `felt`, `cards`, `cardstyle`), forms
 (`rangeform`, `actionform`, `tableform`), charts (`rechart`, `freqchart`,
-`actionpie`, `percentgauge`, `selectchart`), and reporting (`strategysummary`,
-`accreport`). `TableContainer` (pokertable) supports a variable number of seats,
+`actionpie`, `percentgauge`), and reporting (`strategysummary`,
+`accreport`). Action-aware components iterate `app.utils.strategy/actions` +
+the `app.actions` spec rather than hardcoding raise/call/fold (exception:
+`mixbuttons` is still 3-action by design). `MixSlider` renders one boundary
+thumb between each pair of adjacent actions; a mix is recovered from the
+cumulative boundary positions. `TableContainer` (pokertable) supports a variable number of seats,
 parametrically spaced.
 
 ## Source layout

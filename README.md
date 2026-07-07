@@ -4,9 +4,11 @@ This is currently a range-memorization tool that I'm building for myself that mi
 <https://poker-study.onrender.com/>
 
 ## Current Features
-* Strategy-painter with arbitary strategy mix (only 3 actions: raise/call/fold) and height (height signifies how often that hand combo is in your extant range)
+* Strategy-painter with arbitary strategy mix across four actions (all-in/raise/call/fold) and height (height signifies how often that hand combo is in your extant range)
+  - Actions are canonical "color slots" — charts draw any number of them programmatically, and what each slot is called (e.g. relabeling Raise as 3-Bet) is a one-line change in `app.actions`
 * Poker table visualization to reprsent the scenario corresponding to your range (currently 9-handed with SB & BB only)
 * Scenario and (preflop/suit-isomorphic) strategy URL ecoding, so that links can be produced and saved to practice created spots
+  - Links made before the all-in action existed (3-field format) still decode correctly
 * Able to import strategies from GTO Wizard, Upswing via copying ranges for a given action
 * Import scenarios from GTO Wizard via the preflop_actions URL query parameter
   - Strings of the form "F-F-F-R3-F-C-F" indicate actions of each player, starting with UTG, and can be hand-typed for custom scenarios
@@ -26,7 +28,9 @@ This is currently a range-memorization tool that I'm building for myself that mi
   - Corresponding import logic
   - Encoding for fully enumerated strategies (all 1,326 hands where suits matter)
   - Way to display action mixes for individual hands (e.g. AhKh vs. AsKs)
-* Enable 4 or more actions (e.g. raises and bets of different amounts)
+* Mix preset buttons that include all-in (the preset pies are still raise/call/fold only)
+* Per-scenario action labels carried in the URL (relabel slots per spot without touching code)
+* A 5th action if ever needed (append to `app.utils.strategy/actions` + one theme color; the URL format is positional, so append-only)
 * Poker table scenario customization:
   - Blinds & antes
   - Input for stack sizes
