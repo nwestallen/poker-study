@@ -12,6 +12,7 @@
             [app.components.stackform :refer [StackForm]]
             [app.components.strategysummary :refer [StrategySummary]]
             [app.components.mixslider :refer [SliderSquare]]
+            [app.actions :as action-spec]
             [app.utils.strategy :refer [all-fold blank-strat convert-ranges simplify-strat abbrv-strat encode-strategy decode-strategy]]
             [app.utils.tablelogic :refer [seatnames]]
             ["react-router-dom" :as router]))
@@ -24,10 +25,10 @@
         [table-size set-table-size!] (hooks/use-state "9")
         [stack-size set-stack-size!] (hooks/use-state "150")
         [title set-title!] (hooks/use-state "")
-        [mix set-mix!] (hooks/use-state {:raise 35, :call 35, :fold 30})
+        [mix set-mix!] (hooks/use-state {:allin 0, :raise 35, :call 35, :fold 30})
         [height set-height!] (hooks/use-state 100)
         update (hooks/use-memo [mix height] (update-vals mix #(js/parseFloat (.toFixed (* (/ height 100) %) 2))))
-        strat-text (hooks/use-memo [strategy] (abbrv-strat strategy))
+        strat-text (hooks/use-memo [strategy] (abbrv-strat strategy action-spec/label))
 
         update-url-from-state (fn []
                                 (let [encoded-strategy (encode-strategy strategy)]
