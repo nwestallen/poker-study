@@ -1,21 +1,15 @@
 (ns app.components.pokertable
-  (:require [helix.core :refer [defnc $ <>]]
+  (:require [helix.core :refer [defnc $]]
+            [helix.hooks :as hooks]
             [helix.dom :as d]
             [shadow.css :refer [css]]
             [app.components.cards :refer [card-img]]
-            [app.components.felt :refer [Felt]]
-            [app.components.actionform :refer [ActionForm]]
+            [app.components.felt :as felt :refer [Felt]]
+            [app.components.portraitpokertable :refer [PortraitPokerTable]]
+            [app.components.pokerseat :refer [PokerSeat]]
             [app.utils.tablelogic :refer [stack-chips derive-table-state]]
-            [app.theme :as theme]
-            ["react-dom/client" :as rdom]))
+            [app.theme :as theme]))
 
-
-(defnc PokerSeat [{:keys [active title fold :stack]}]
-  (d/svg {:width "100%", :viewBox (str "0 0 " 100 " " 100), :fill "none" :opacity (if fold 0.3 1)}
-         (d/circle {:cx 50 :cy 50 :fill (if active (theme/color :red) (theme/color :blue))  :r 44 :stroke (if active (theme/color :charcoal) "white") :stroke-width 6 :class-name (css {:filter "drop-shadow(2px 2px 2px rgba(0,0,0,0.2))"})})
-         (d/text {:x 50 :y 45 :fill "white" :text-anchor "middle" :dominant-baseline "middle" :font-size "1.5em" :font-weight "bold"} title)
-         (d/text {:x 50 :y 70 :fill "white" :text-anchor "middle" :dominant-baseline "middle" :font-size "1.2em"} (str stack "BB"))
-         ))
 
 (defnc DealerButton [{:keys [active title color]}]
   (d/svg {:width "100%", :viewBox (str "0 0 " 100 " " 100), :fill "none"}
@@ -51,10 +45,8 @@
    :Blue "./BlueChip.svg"
    })
 
-(def ^:private felt-w 700)
-(def ^:private felt-h 300)
-(def ^:private ring-cx (/ felt-w 2))
-(def ^:private ring-cy (/ felt-h 2))
+(def ^:private ring-cx (/ felt/table-width 2))
+(def ^:private ring-cy (/ felt/table-height 2))
 (def ^:private ring-a 348)
 (def ^:private ring-b 152)
 (def ^:private ring-exp 1.15)
@@ -67,8 +59,8 @@
 (defn- ->pct
   "Felt-unit point [x y] -> container {:left :top} as percent strings."
   [[x y]]
-  {:left (str (* 100 (/ x felt-w)) "%")
-   :top  (str (* 100 (/ y felt-h)) "%")})
+  {:left (str (* 100 (/ x felt/table-width)) "%")
+   :top  (str (* 100 (/ y felt/table-height)) "%")})
 
 (defn- spow
   "Signed power: keeps the sign of `t` while raising its magnitude to `e`."
@@ -120,11 +112,11 @@
                     (d/div {:class-name (css {:width "5.7cqw"} :p-1 :m-1)} ($ ChipStack {:amount (* 2 amount)}))
                     (d/p {:class-name (css {:background "rgb(120 120 120)"} {:width "70%"} :p-0.5 :h-fit :rounded-md :shadow-md)}(str amount "BB")))))
 
-(defnc PokerTable [{:keys [seats cards active-seat bets stacks folds]}]
+(defnc LandscapePokerTable [{:keys [seats cards active-seat bets stacks folds]}]
   (let [n (count seats)]
     (d/div {:class-name (css :relative {:width "100%"} :border :border-black :rounded-xl :shadow-md :p-7)}
      (d/div {:class-name (css :relative {:width "100%"} {:container-type "inline-size"} :flex :text-shadow-sm)}
-         ($ Felt {:fill (theme/color :green)  :border (theme/color :charcoal) :border-width "10" :width felt-w :height felt-h :padding "10px"})
+         ($ Felt {:fill (theme/color :green)  :border (theme/color :charcoal) :border-width felt/rail-width :width felt/table-width :height felt/table-height})
          (d/div {:class-name (css {:width "39%"} :flex :absolute {:top "33%"} {:left "30%"})}
                 (map #(d/div {:class-name (css {:width "20%"})} (card-img %)) cards)
                 )
@@ -148,9 +140,30 @@
          )))
   )
 
+(defnc PokerTable [props]
+  (let [host (hooks/use-ref nil)
+        [portrait? set-portrait!] (hooks/use-state false)]
+    (hooks/use-layout-effect
+      :once
+      (let [node (.-current host)
+            desktop (js/window.matchMedia "(min-width: 64rem) and (aspect-ratio >= 1)")
+            measure (fn []
+                      (let [rem-size (js/parseFloat (.-fontSize (js/getComputedStyle js/document.documentElement)))
+                            table-width (.-width (.getBoundingClientRect node))]
+                        (set-portrait! (and (not (.-matches desktop))
+                                            (<= (- table-width 2) (* 28 rem-size))))))
+            observer (js/ResizeObserver. measure)]
+        (measure)
+        (.observe observer node)
+        (.addEventListener desktop "change" measure)
+        (fn []
+          (.disconnect observer)
+          (.removeEventListener desktop "change" measure))))
+    (d/div {:ref host :class-name (css :w-full ["@media (aspect-ratio < 1)" :mx-auto {:max-width "28rem"}])}
+      ($ (if portrait? PortraitPokerTable LandscapePokerTable) {& props}))))
+
 (defnc TableContainer [{:keys [seats stack-size actions]}]
   (let [{:keys [stacks bets folds active-seat]}
         (derive-table-state seats stack-size actions)]
     ($ PokerTable {:seats seats :active-seat active-seat
                    :bets bets :stacks stacks :folds folds})))
-
