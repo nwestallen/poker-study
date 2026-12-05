@@ -77,8 +77,7 @@
                    ["Clear" #(set-strategy! all-fold)]]
          :summary ($ StrategySummary {:strat-text strat-text})})
 
-     (if show-an
-       (d/div {:class-name (css :fixed :top-0 :left-0 :w-screen :flex :flex-row :justify-center)}
-              (d/div {:class-name (css :absolute :w-screen {:height "150vh"} :bg-slate-700 {:opacity 0.7})})
-              ($ AccReport {:guess strategy :answer answer :on-close #(set-show-an! (not show-an)) :set-strategy! set-strategy!}))))))
+     (when show-an
+       ($ AccReport {:guess strategy :answer answer :on-close #(set-show-an! false)
+                     :set-strategy! set-strategy!})))))
 

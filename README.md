@@ -7,7 +7,7 @@ This is currently a range-memorization tool that I'm building for myself that mi
 * Strategy-painter with arbitary strategy mix across four actions (all-in/raise/call/fold) and height (height signifies how often that hand combo is in your extant range)
   - Actions are canonical "color slots" — charts draw any number of them programmatically, and what each slot is called (e.g. relabeling Raise as 3-Bet) is a one-line change in `app.actions`
 * Poker table visualization for 2–10 seats with small and big blinds. The felt turns vertically in portrait windows and on narrow screens.
-* Responsive layouts for painting and testing on phones, tablets, and desktops
+* Responsive layouts for painting, testing, and reviewing results on phones, tablets, and desktops
 * Scenario and (preflop/suit-isomorphic) strategy URL ecoding, so that links can be produced and saved to practice created spots
   - Links made before the all-in action existed (3-field format) still decode correctly
 * Able to import strategies from GTO Wizard, Upswing via copying ranges for a given action

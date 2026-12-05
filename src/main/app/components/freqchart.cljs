@@ -30,6 +30,8 @@
                    (d/rect {:width (/ r 2) :height "6" :x "50%" :y y :fill color})
                    (d/rect {:width (/ l 2) :height "6" :x (- 50 (/ l 2)) :y y :fill color}))
               (d/rect {:width 1 :height "6" :x "49.5%" :y y :fill "white"})
-              (d/text {:x 10 :y (- y 4) :textAnchor "middle" :dominantBaseline "middle" :fill "white" :fontSize 6} (p-form l))
+              (d/text {:x 10 :y (- y 4) :textAnchor "middle"
+                       :class-name (css [:narrow {:transform "translateX(-10%)" :text-anchor "start"}]) :dominantBaseline "middle" :fill "white" :fontSize 6} (p-form l))
               (d/text {:x "50" :y (- y 4) :textAnchor "middle" :dominantBaseline "middle" :fill "white" :fontSize "6" :class-name (css :select-none)} (action-spec/label a))
-              (d/text {:x 90 :y (- y 4) :textAnchor "middle" :dominantBaseline "middle" :fill "white" :fontSize 6} (p-form r)))))))
+              (d/text {:x 90 :y (- y 4) :textAnchor "middle"
+                       :class-name (css [:narrow {:transform "translateX(10%)" :text-anchor "end"}]) :dominantBaseline "middle" :fill "white" :fontSize 6} (p-form r)))))))

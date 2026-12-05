@@ -14,9 +14,11 @@
     (hooks/use-effect
       [option theme]
       (when-let [el (.-current container-ref)]
-        (let [chart (echarts/init el theme)]
+        (let [chart (echarts/init el theme)
+              observer (js/ResizeObserver. #(.resize chart))]
           (.setOption chart (->js option))
-          (fn [] (.dispose chart))))
+          (.observe observer el)
+          (fn [] (.disconnect observer) (.dispose chart))))
       )
     (d/div
       {:ref        container-ref
