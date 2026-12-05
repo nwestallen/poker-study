@@ -129,8 +129,8 @@
 
 (defn strat-accuracy [strat1 strat2]
   (let [base (apply + (vals (action-summary strat2)))]
-  (.toFixed (* 100 (/ (- base (reduce + (vals (diff-summary strat1 strat2)))) base)) 1)
-  ))
+    (when (pos? base)
+      (.toFixed (* 100 (/ (- base (reduce + (vals (diff-summary strat1 strat2)))) base)) 1))))
 
 (defn get-hand [string]
   (let [first-two (take 2 string)]
@@ -192,8 +192,9 @@
                    (map #(parse-hands (get ranges % "") % suited?) actions))))
 
 (defn percent-summary [strat]
-  (let [freqs (action-summary strat)]
-  (update-vals freqs #(* (/ % (apply + (vals freqs))) 100))))
+  (let [freqs (action-summary strat)
+        total (reduce + 0 (vals freqs))]
+    (if (pos? total) (update-vals freqs #(* 100 (/ % total))) freqs)))
 
 (defn mult-round [m n]
   (Math/round (/ (Math/round (* 100 (* (Math/round (/ n m)) m))) 100))
@@ -294,14 +295,23 @@
                           {:actions k :text (str label ": " v)}))))
            r))))
 
-(defn convert-fold [act]
-  ;; Collapse a mix to its total height, parked on the :fold slot for
-  ;; the "in range, actions hidden" test view.
-  (hash-map :fold (apply + (vals act)))
-  )
+(defn mix-height [mix]
+  (reduce + 0 (vals mix)))
+
+(defn convert-fold [mix]
+  (let [height (mix-height mix)]
+    (if (pos? height) {:fold height} {})))
 
 (defn keep-heights [strat]
   (ordered-map (map #(vector (first %) (convert-fold (second %))) strat)))
+
+(defn paint-quiz-hand [guess answer hand brush]
+  (let [reach (mix-height (get answer hand))
+        total (mix-height brush)]
+    (if (and (pos? reach) (pos? total)
+             (every? #(and (js/Number.isFinite %) (>= % 0)) (vals brush)))
+      (assoc guess hand (update-vals brush #(* reach (/ % total))))
+      guess)))
 
 ;; Range-based encoding uses existing range compression functions
 

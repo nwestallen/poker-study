@@ -74,8 +74,10 @@
           (d/div {:class-name (css :flex :flex-wrap :items-center :justify-center :gap-3 [:desktop {:display "contents"}])}
             (d/figure {:class-name (css :grid :justify-items-center :font-semibold)}
               (d/figcaption {:class-name compact-label} "Accuracy")
-              (d/div {:class-name (css :w-32 {:aspect-ratio "1"} [:desktop {:width "200px"}]) :role "img" :aria-label (str accuracy "%")}
-                ($ PercentGauge {:percentage accuracy})))
+              (if (some? accuracy)
+                (d/div {:class-name (css :w-32 {:aspect-ratio "1"} [:desktop {:width "200px"}]) :role "img" :aria-label (str accuracy "%")}
+                  ($ PercentGauge {:percentage accuracy}))
+                (d/p "No hands in this range.")))
             (d/div {:class-name (css {:flex "1 1 12rem" :max-width "17rem"}
                                     [:desktop :flex-none {:width "250px"}])}
               (d/div {:class-name (css :flex :justify-between :mb-1 :font-semibold [:desktop :hidden])} (d/span "Your range") (d/span "Answer"))

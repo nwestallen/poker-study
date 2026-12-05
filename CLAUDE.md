@@ -70,8 +70,8 @@ automatically creates its aliases. Deliberately *outside* the theme: one-off
 accents (sky-400 hover/active states, slate-700 overlay, gold/teal chart accents,
 green-700 card backs, the accreport modal gray).
 
-There is **no test suite**. `app.components.rangetest` is the "Range Test" page
-component, not a test file.
+Run `npm test` for the ClojureScript tests under `test/app`.
+`app.components.rangetest` implements the Range Test page.
 
 ### REPL-driven development
 
@@ -85,8 +85,11 @@ Two pages, routed by react-router-dom in `app.core`:
 - `/` → `RangeTest` (`components/rangetest.cljs`) — quiz yourself against an answer.
 - `/create` → `Creator` (`components/creator.cljs`) — paint and share a strategy.
 
-Both pages own their state via Helix `use-state` and sync it to the URL query
-string, so a strategy is fully shareable as a link.
+Both routes read shared scenarios through `app.scenario`. Creator replaces the
+current browser history entry as the author edits. Its share button uses the same
+query string. Navigating to another URL initializes the editor from that URL.
+Test keeps its guess local. Painting distributes a hand’s original weight across
+the actions in the brush. Clear restores the fold guess at that same weight.
 
 ### The strategy data model (`app.utils.strategy`)
 
@@ -125,13 +128,17 @@ layout depends on the canonical hand ordering baked into `all-fold`/`blank-strat
 
 ### Table logic (`app.utils.tablelogic`)
 
-Pure functions deriving a table scenario from an **action string** like
-`"F-F-F-R3-F-C-F"` (per-player actions from UTG; `R3` = raise to 3, `C` = call,
-`F` = fold, `AI` = all-in). `parse-actions` tokenizes it, `zip-play` rotates the
-table applying folds/actions, and `derive-table-state` produces
-`{:stacks :bets :folds :active-seat}` (blinds seeded SB 0.5 / BB 1). `seatnames`
-maps a table size (2–10) to the ordered seat list. `chips`/`stack-chips` break an
-amount into chip denominations for rendering.
+`derive-table-state` replays a single betting street from the ordered seats,
+uniform starting stack and action string. It returns the stacks, current bets,
+folded seats, next actor, dealer seat and total pot. Omitting the collected pot
+posts the blinds. Supplying a pot, including zero, starts a later street with
+empty bets and action left of the button. An invalid action returns the last
+valid position with an `:error`. See the README for the action notation.
+
+All amounts use big blinds. Replay rounds decimal arithmetic to 15 significant
+digits so floating-point noise does not invalidate a minimum raise. When only
+one seat has chips behind, it acts only if it owes a call to an all-in blind.
+The table labels show the full amounts. Each stack uses up to 256 chip images.
 
 ### Components (`app.components.*`)
 

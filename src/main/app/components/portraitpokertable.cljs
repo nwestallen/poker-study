@@ -14,15 +14,10 @@
                             :left "calc(50% + var(--rail-x) * var(--felt-length) + var(--normal-x) * var(--seat-offset))"
                             :top "calc(50% + var(--rail-y) * var(--felt-length) + var(--normal-y) * var(--seat-offset))"
                             :width "16%"})}
-    ($ PokerSeat {:active active :title title :fold folded :stack stack})
-    (when dealer
-      (d/span {:class-name (css :absolute :top-0 :right-0 :grid {:place-items "center"} :bg-white
-                                :border :border-charcoal :text-charcoal :font-bold :leading-none
-                                {:width "32%" :aspect-ratio "1" :border-radius "50%" :font-size "3.2cqw"})
-               :aria-label "Dealer" :title "Dealer"} "D"))))
+    ($ PokerSeat {:active active :title title :fold folded :stack stack :dealer dealer})))
 
 (defnc Bet [{:keys [amount pot]}]
-  (when (pos? amount)
+  (when (or pot (pos? amount))
     (let [chips (stack-chips (* 2 amount))
           layer-step (min 6 (/ 50 (max 1 (dec (count chips)))))]
       (d/div {:class-name (css :flex :items-center :whitespace-nowrap
@@ -56,9 +51,8 @@
      :--normal-y normal-x
      :--bet-y (if (> phase 0.5) (min -0.105 bet-y) (max 0.105 bet-y))}))
 
-(defnc PortraitPokerTable [{:keys [seats cards active-seat bets stacks folds]}]
-  (let [n (count seats)
-        button (if (= n 2) :SB :BTN)]
+(defnc PortraitPokerTable [{:keys [seats cards active-seat button-seat pot bets stacks folds]}]
+  (let [n (count seats)]
     (d/div {:class-name (css :w-full :border :border-charcoal :rounded-xl
                              {:container "poker-table / inline-size"
                               :box-shadow "0 4px 6px -1px rgb(0 0 0 / 10%)"})}
@@ -79,13 +73,13 @@
                                      ["& > div > div" {:margin "0.35cqw"}])}
               (for [card cards]
                 (d/div {:key card} (card-img card)))))
-          ($ Bet {:amount (apply + (vals bets)) :pot true}))
+          ($ Bet {:amount pot :pot true}))
         (map-indexed
           (fn [i seat]
             (d/div {:key (name seat) :style (seat-position i n)}
               ($ PortraitSeat {:title (name seat) :active (= active-seat seat)
                             :stack (get stacks seat) :folded (contains? folds seat)
-                            :dealer (= seat button)})
+                            :dealer (= seat button-seat)})
               (when (pos? (get bets seat))
                 (d/div {:class-name (css :absolute
                                          {:transform "translate(-50%, -50%)" :--chip-width "1.4em"

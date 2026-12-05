@@ -3,17 +3,12 @@
             [helix.hooks :as hooks]
             [helix.dom :as d]
             [shadow.css :refer [css]]
-            [app.utils.strategy :refer [strat-pipe]]
+            [app.utils.strategy :refer [mix-height]]
             [app.actions :as actions]
             [app.theme :as theme]
             ["react-dom/client" :as rdom]))
 
 (def ranks '("A" "K" "Q" "J" "T" "9" "8" "7" "6" "5" "4" "3" "2"))
-
-(defn mix-height
-  "Total frequency of an action-mix map (nil -> 0)."
-  [act]
-  (apply + (vals act)))
 
 (defn segment-rects
   "Rects for an ordered seq of {:pct :color} segments: a bar of height h
@@ -33,11 +28,9 @@
       (if (or (= height 0) hide) (css {:opacity 0.5})
           (css {:opacity 0} [:hover {:opacity 0.1} :cursor-pointer]))))
 
-(defnc Cardsquare [{:keys [hand act strategy set-strategy update-strat paint hide keep-height?]}]
+(defnc Cardsquare [{:keys [hand act on-paint paint hide]}]
   (let [height (mix-height act)
-        change (if keep-height? (update-vals update-strat #(js/parseFloat (.toFixed (* % (/ height 100)) 2))) update-strat)
-        paint-square (when (and set-strategy (not hide))
-                       (fn [] (set-strategy ((strat-pipe strategy) {change (list hand)}))))]
+        paint-square (when (and on-paint (not hide)) #(on-paint (keyword hand)))]
     (d/svg {:viewBox "0 0 100 100" :width "100%" :height "100%"
             :on-mouse-down paint-square
             :on-mouse-enter (when (and paint paint-square)
@@ -60,19 +53,18 @@
          (d/text {:x "50" :y "50" :textAnchor "middle" :dominantBaseline "middle" :fill "white" :fontSize "36" :fontWeight "500" :class-name (css :select-none :text-shadow-md)} hand)
          ))
 
-(defnc PureChart [{:keys [strategy set-strategy update-strat hidelist keep-height?]}]
+(defnc PureChart [{:keys [strategy on-paint hidelist]}]
   (let [[paint set-paint] (hooks/use-state false)]
     (d/div {:class-name (css :grid {:grid-template-columns "repeat(14, 7%)" :gap "1px"
                                     :width "fit-content" :height "100%"}
                              [:narrow :w-full
                               {:height "auto" :grid-template-columns "repeat(14, minmax(0, 1fr))"
                                :grid-template-rows "repeat(14, minmax(0, 1fr))" :aspect-ratio "1"}])
-            :on-mouse-down (when set-strategy #(set-paint true))
-            :on-mouse-up (when set-strategy #(set-paint false))}
+            :on-mouse-down (when on-paint #(set-paint true))
+            :on-mouse-up (when on-paint #(set-paint false))}
            (for [i (conj ranks 0)] ($ Cardsquare {:key i :hand (when-not (= i 0) i)}))
            (for [p (partition 13 strategy)]
              (<> ($ Cardsquare {:hand (second (name (key (first p))))})
                  (for [[hand act] p]
-                   ($ Cardsquare {:key hand :act act :hand (name hand) :strategy strategy
-                                  :set-strategy set-strategy :update-strat update-strat :paint paint
-                                  :hide (contains? hidelist hand) :keep-height? keep-height?})))))))
+                   ($ Cardsquare {:key hand :act act :hand (name hand)
+                                  :on-paint on-paint :paint paint :hide (contains? hidelist hand)})))))))

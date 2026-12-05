@@ -11,12 +11,6 @@
             [app.theme :as theme]))
 
 
-(defnc DealerButton [{:keys [active title color]}]
-  (d/svg {:width "100%", :viewBox (str "0 0 " 100 " " 100), :fill "none"}
-         (d/circle {:cx 50 :cy 50 :fill color :r 50})
-         (d/text {:x 50 :y 50 :fill "black" :text-anchor "middle" :dominant-baseline "middle" :font-size "1.5em" :font-weight "bold"} title)
-  ))
-
 (def chip-pos
   [
    (css :absolute {:bottom "0%"})
@@ -106,13 +100,16 @@
          (map #(d/img {:src ((first %) chip-img) :class-name (get chip-pos (second %))}) (stack-chips amount))
          ))
 
-(defnc Bet [{:keys [amount]}]
-  (if (pos? amount) (d/div {:class-name (css :text-white {:width "100%"} :p-1 {:font-size "1.5cqw"} :flex :flex-row
-                                      :rounded :text-center :items-center)}
-                    (d/div {:class-name (css {:width "5.7cqw"} :p-1 :m-1)} ($ ChipStack {:amount (* 2 amount)}))
-                    (d/p {:class-name (css {:background "rgb(120 120 120)"} {:width "70%"} :p-0.5 :h-fit :rounded-md :shadow-md)}(str amount "BB")))))
+(defnc Bet [{:keys [amount pot]}]
+  (when (or pot (pos? amount))
+    (d/div {:role (when pot "group") :aria-label (when pot (str "Pot " amount "BB"))
+            :class-name (css :text-white {:width "100%"} :p-1 {:font-size "1.5cqw"} :flex :flex-row
+                             :rounded :text-center :items-center)}
+      (d/div {:class-name (css {:width "5.7cqw"} :p-1 :m-1)} ($ ChipStack {:amount (* 2 amount)}))
+      (d/p {:class-name (css {:background "rgb(120 120 120)"} {:width "70%"} :p-0.5 :h-fit :rounded-md :shadow-md)}
+        (str amount "BB")))))
 
-(defnc LandscapePokerTable [{:keys [seats cards active-seat bets stacks folds]}]
+(defnc LandscapePokerTable [{:keys [seats cards active-seat button-seat pot bets stacks folds]}]
   (let [n (count seats)]
     (d/div {:class-name (css :relative {:width "100%"} :border :border-black :rounded-xl :shadow-md :p-7)}
      (d/div {:class-name (css :relative {:width "100%"} {:container-type "inline-size"} :flex :text-shadow-sm)}
@@ -120,16 +117,15 @@
          (d/div {:class-name (css {:width "39%"} :flex :absolute {:top "33%"} {:left "30%"})}
                 (map #(d/div {:class-name (css {:width "20%"})} (card-img %)) cards)
                 )
-         (d/div {:class-name (css {:width "4%"} {:top "24%"} {:left "32%"} {:height "8%"} :absolute)} ($ DealerButton {:color "white" :title "DEALER"}))
          (map-indexed
            (fn [i s]
              (d/div {:key (str "seat-" s)
                      :class-name (css {:width "9%"} {:height "16%"} :absolute {:transform "translate(-50%,-50%)"})
                      :style (->pct (seat-point i n))}
-                    ($ PokerSeat {:title (name s) :active (= active-seat s)
+                    ($ PokerSeat {:title (name s) :active (= active-seat s) :dealer (= s button-seat)
                                   :stack (get stacks s) :fold (contains? folds s)})))
            seats)
-         (d/div {:class-name (css {:top "44%"} {:left "44%"} :absolute)} ($ Bet {:amount (apply + (vals bets))}))
+         (d/div {:class-name (css {:top "44%"} {:left "44%"} :absolute)} ($ Bet {:amount pot :pot true}))
          (map-indexed
            (fn [i s]
              (d/div {:key (str "bet-" s)
@@ -162,8 +158,9 @@
     (d/div {:ref host :class-name (css :w-full ["@media (aspect-ratio < 1)" :mx-auto {:max-width "28rem"}])}
       ($ (if portrait? PortraitPokerTable LandscapePokerTable) {& props}))))
 
-(defnc TableContainer [{:keys [seats stack-size actions]}]
-  (let [{:keys [stacks bets folds active-seat]}
-        (derive-table-state seats stack-size actions)]
-    ($ PokerTable {:seats seats :active-seat active-seat
-                   :bets bets :stacks stacks :folds folds})))
+(defnc TableContainer [{:keys [seats stack-size actions collected-pot]}]
+  (let [{:keys [error] :as snapshot} (derive-table-state seats stack-size actions collected-pot)]
+    (d/div
+      ($ PokerTable {:seats seats & snapshot})
+      (when error
+        (d/p {:role "alert" :class-name (css :mt-2 :text-maroon)} error)))))
