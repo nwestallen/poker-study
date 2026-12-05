@@ -4,11 +4,12 @@
             [helix.dom :as d]
             [shadow.css :refer [css]]
             [clojure.string :as str]
+            [app.components.studylayout :refer [StudyLayout]]
             [app.components.paintchart :refer [Paintchart]]
             [app.components.accreport :refer [AccReport]]
             [app.components.pokertable :refer [TableContainer]]
             [app.components.strategysummary :refer [StrategySummary]]
-            [app.components.mixslider :refer [SimpleSlider]]
+            [app.components.mixslider :refer [PaintControls]]
             [app.components.mixbuttons :refer [MixButtons]]
             [app.actions :as action-spec]
             [app.utils.strategy :refer [all-fold abbrv-strat encode-strategy decode-strategy keep-heights HJvCO]]
@@ -62,24 +63,19 @@
      js/undefined)
 
     (<>
-     (d/div {:class-name (css :m-2 :flex :flex-row :justify-evenly)}
-
-            (d/div {:class-name (css :flex :flex-col :justify-start :gap-4 {:width "40%"})}
-                   (d/h2 {:class-name (css :font-bold :text-2xl :my-2 :ml-2 :text-shadow-md)} title)
-                   ($ TableContainer {:stack-size (or (parse-double stack-size) 150) :seats ((keyword table-size) seatnames) :actions actions :set-actions! set-actions!})
-                   ($ StrategySummary {:strat-text strat-text}))
-
-            (d/div {:class-name (css :flex :flex-col {:width "40%"} :mt-7)}
-                   ($ Paintchart {:strategy strategy :set-strategy! set-strategy! :update mix :keep-height? true}))
-
-            (d/div {:class-name (css :flex :flex-col {:width "15.5%"} :mt-15)}
-                   ($ SimpleSlider {:mix mix :set-mix set-mix! :update mix})
-                   ($ MixButtons {:set-mix! set-mix!})
-                   (d/div {:class-name (css :flex :flex-row :flex-wrap)}
-                   (d/button {:class-name (css :text-white :text-shadow-sm :font-bold :bg-slate :h-fit :w-fit :px-2 :py-1 :mt-2 :mr-2 :rounded-md :shadow-md [:hover :bg-sky-400] :text-md) :on-click #(set-show-an! (not show-an))} "Submit")
-                   (d/button {:class-name (css :text-white :text-shadow-sm :font-bold :bg-slate :h-fit :w-fit :px-2 :py-1 :mt-2 :rounded-md :shadow-md [:hover :bg-sky-400] :text-md) :on-click #(set-strategy! all-fold)} "Clear")))
-
-       )
+     ($ StudyLayout
+        {:scenario
+         (<>
+          (d/h2 {:class-name (css :font-bold :text-2xl :my-2 :ml-2 :text-shadow-md
+                                  [:narrow :m-0 {:overflow-wrap "anywhere"}])} title)
+          ($ TableContainer {:stack-size (or (parse-double stack-size) 150)
+                             :seats ((keyword table-size) seatnames) :actions actions}))
+         :chart ($ Paintchart {:strategy strategy :set-strategy! set-strategy! :update mix :keep-height? true})
+         :paint (<> ($ PaintControls {:mix mix :set-mix set-mix! :update mix})
+                    ($ MixButtons {:set-mix! set-mix!}))
+         :buttons [["Submit" #(set-show-an! true)]
+                   ["Clear" #(set-strategy! all-fold)]]
+         :summary ($ StrategySummary {:strat-text strat-text})})
 
      (if show-an
        (d/div {:class-name (css :fixed :top-0 :left-0 :w-screen :flex :flex-row :justify-center)}

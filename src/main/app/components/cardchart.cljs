@@ -36,14 +36,18 @@
 (defnc Cardsquare [{:keys [hand act strategy set-strategy update-strat paint hide keep-height?]}]
   (let [height (mix-height act)
         change (if keep-height? (update-vals update-strat #(js/parseFloat (.toFixed (* % (/ height 100)) 2))) update-strat)
-        paint-square (fn [] (set-strategy ((strat-pipe strategy) {change (list hand)})))
-        ]
-    (d/svg {:viewBox "0 0 100 100" :width "100%" :height "100%" :xlmns "http://www.w3.org/2000/svg" :on-mouse-down #(if (not hide) (paint-square)) :on-mouse-enter #(if paint (paint-square)) :class-name (css :shadow-md :text-shadow-sm)}
+        paint-square (when (and set-strategy (not hide))
+                       (fn [] (set-strategy ((strat-pipe strategy) {change (list hand)}))))]
+    (d/svg {:viewBox "0 0 100 100" :width "100%" :height "100%"
+            :on-mouse-down paint-square
+            :on-mouse-enter (when (and paint paint-square)
+                              #(when (= 1 (.-buttons %)) (paint-square)))
+            :class-name (css :shadow-md :text-shadow-sm)}
            (d/rect {:width "100%" :height "100%" :x "0" :y "0" :rx "10" :ry "10" :fill (theme/color :charcoal)})
            (d/defs (d/clipPath {:id "rounded-corners"} (d/rect {:x "0" :y "0" :width "100" :height "100" :rx "10" :ry "10"})))
            (d/g {:clipPath "url(#rounded-corners)"}
                 (segment-rects (actions/mix->segments act)))
-           (d/text {:x "50" :y "50" :textAnchor "middle" :dominantBaseline "middle" :fill "white" :fontSize "36" :fontWeight "500" :class-name (css :select-none)} hand)
+           (d/text {:x "50" :y "50" :textAnchor "middle" :dominantBaseline "middle" :fill "white" :fontSize "36" :fontWeight "500" :class-name (css :select-none [:narrow {:font-size "42px"}])} hand)
            (d/rect {:width "100%" :height "100%" :x "0" :y "0" :class-name (squarestyle {:height height :hand hand :hide hide})})
          )))
 
@@ -58,7 +62,17 @@
 
 (defnc PureChart [{:keys [strategy set-strategy update-strat hidelist keep-height?]}]
   (let [[paint set-paint] (hooks/use-state false)]
-    (d/div {:class-name (css :grid {:grid-template-columns "repeat(14, 7%)"} {:gap "1px"} {:width "fit-content" :height "100%"}) :on-mouse-down #(set-paint true) :on-mouse-up #(set-paint false)}
-           (for [i (conj ranks 0)] ($ Cardsquare {:hand (if (= i 0) nil i)}))
-           (for [p (partition 13 strategy)] (<> ($ Cardsquare {:hand (second (name (key (first p)))) :strategy strategy :set-strategy set-strategy :update-strat update-strat :paint paint :keep-height? keep-height?}) (for [i p] ($ Cardsquare {:act (val i) :hand (name (key i)) :strategy strategy :set-strategy set-strategy :update-strat update-strat :paint paint :hide (contains? hidelist (key i)) :keep-height? keep-height?})))))
-    ))
+    (d/div {:class-name (css :grid {:grid-template-columns "repeat(14, 7%)" :gap "1px"
+                                    :width "fit-content" :height "100%"}
+                             [:narrow :w-full
+                              {:height "auto" :grid-template-columns "repeat(14, minmax(0, 1fr))"
+                               :grid-template-rows "repeat(14, minmax(0, 1fr))" :aspect-ratio "1"}])
+            :on-mouse-down (when set-strategy #(set-paint true))
+            :on-mouse-up (when set-strategy #(set-paint false))}
+           (for [i (conj ranks 0)] ($ Cardsquare {:key i :hand (when-not (= i 0) i)}))
+           (for [p (partition 13 strategy)]
+             (<> ($ Cardsquare {:hand (second (name (key (first p))))})
+                 (for [[hand act] p]
+                   ($ Cardsquare {:key hand :act act :hand (name hand) :strategy strategy
+                                  :set-strategy set-strategy :update-strat update-strat :paint paint
+                                  :hide (contains? hidelist hand) :keep-height? keep-height?})))))))

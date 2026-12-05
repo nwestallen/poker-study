@@ -7,7 +7,7 @@
 (defnc ActionBar [{:keys [summary]}]
   (let [segments (actions/mix->segments summary)
         total (apply + (map :pct segments))]
-    (d/div {:class-name (css {:width "calc(14 * 7% + 14 * 1px)"})}
+    (d/div {:class-name (css {:width "calc(14 * 7% + 14 * 1px)"} [:narrow :w-full])}
            (d/svg {:width "100%" :height "20" :class-name (css :mt-2)}
                   (d/defs
                     (d/clipPath {:id "rounded-bar"}

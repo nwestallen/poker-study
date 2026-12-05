@@ -1,9 +1,10 @@
 (ns app.components.creator
-  (:require [helix.core :refer [defnc $]]
+  (:require [helix.core :refer [defnc $ <>]]
             [helix.hooks :as hooks]
             [helix.dom :as d]
             [shadow.css :refer [css]]
             [clojure.string :as str]
+            [app.components.studylayout :refer [StudyLayout]]
             [app.components.paintchart :refer [Paintchart]]
             [app.components.rangeform :refer [RangeForm]]
             [app.components.pokertable :refer [TableContainer]]
@@ -11,7 +12,7 @@
             [app.components.tableform :refer [TableForm]]
             [app.components.stackform :refer [StackForm]]
             [app.components.strategysummary :refer [StrategySummary]]
-            [app.components.mixslider :refer [SliderSquare]]
+            [app.components.mixslider :refer [PaintControls]]
             [app.actions :as action-spec]
             [app.utils.strategy :refer [all-fold blank-strat convert-ranges simplify-strat abbrv-strat encode-strategy decode-strategy]]
             [app.utils.tablelogic :refer [seatnames]]
@@ -100,34 +101,23 @@
      (update-url-from-state)
      js/undefined)
 
-    (d/div {:class-name (css :m-2 :flex :flex-row :mt-6 :justify-evenly)}
-
-           (d/div {:class-name (css :flex :flex-col :justify-start :gap-4 {:width "40%"} :mt-8)}
-                  (d/div
-                         (d/input {:type "text"
-                                   :placeholder "Scenario title..."
-                                   :value title
-                                   :class-name (css :w-full :p-2 :text-2xl :font-bold :border :border-gray-300 :rounded-md :text-shadow-md [:focus :border-blue :outline-none])
-                                   :on-change #(set-title! (.. % -target -value))}))
-                  ($ TableContainer {:stack-size (or (parse-double stack-size) 150) :seats ((keyword table-size) seatnames) :actions table-actions})
-                  (d/div {:class-name (css :flex :flex-row :justify-evenly :gap-x-4)}
-                  ($ TableForm {:size table-size :set-size! set-table-size!})
-                  ($ StackForm {:stack stack-size :set-stack! set-stack-size!})
-                  )
-                  ($ StrategySummary {:strat-text strat-text}))
-
-           (d/div {:class-name (css :flex :flex-col {:width "40%"})}
-                  ($ Paintchart {:strategy strategy :set-strategy! set-strategy! :update update}))
-
-           (d/div {:class-name (css :flex :flex-col {:width "15.5%"} :mt-4)}
-                  (d/div {:class-name (css :flex :flex-col)}
-                         (d/div {:class-name (css {:width "100%"} :mt-4 :flex :flex-col :justify-start)} ($ SliderSquare {:mix mix :set-mix set-mix! :height height :set-height set-height! :update update}))
-                         ($ ActionForm {:actions form-actions :set-actions! set-form-actions! :on-submit #(set-table-actions! form-actions)})
-                         ($ RangeForm {:on-submit #(set-strategy! (convert-ranges %))})
-                         (d/div {:class-name (css :flex :flex-row :flex-wrap)}
-                         (d/button {:class-name (css :shadow-md :text-shadow-sm :text-white :font-bold :bg-slate :h-fit :w-fit :px-2 :py-1 :m-1 :rounded-md [:hover :bg-sky-400] :text-sm) :on-click #(set-strategy! (simplify-strat strategy))} "Simplify")
-                         (d/button {:class-name (css :shadow-md :text-shadow-sm :text-white :font-bold :bg-slate :h-fit :w-fit :px-2 :py-1 :m-1 :rounded-md [:hover :bg-sky-400] :text-sm) :on-click #(set-strategy! all-fold)} "Clear")
-                         (d/button {:class-name (css :shadow-md :text-shadow-sm :text-white :font-bold :bg-slate :h-fit :w-fit :px-2 :py-1 :m-1 :rounded-md [:hover :bg-sky-400] :text-sm) :on-click copy-url} "URL"))))
-
-           )))
-
+    ($ StudyLayout
+       {:creator? true
+        :scenario
+        (<>
+         (d/input {:type "text" :aria-label "Scenario title" :placeholder "Scenario title..."
+                   :value title :on-change #(set-title! (.. % -target -value))
+                   :class-name (css :w-full :p-2 :text-2xl :font-bold :border :border-gray-300 :rounded-md :text-shadow-md [:focus :border-blue :outline-none])})
+         ($ TableContainer {:stack-size (or (parse-double stack-size) 150)
+                            :seats ((keyword table-size) seatnames) :actions table-actions}))
+        :chart ($ Paintchart {:strategy strategy :set-strategy! set-strategy! :update update})
+        :paint ($ PaintControls {:mix mix :set-mix set-mix! :height height :set-height set-height! :update update})
+        :buttons [["Simplify" #(set-strategy! (simplify-strat strategy))]
+                  ["Clear" #(set-strategy! all-fold)]
+                  ["URL" copy-url]]
+        :settings (<> ($ TableForm {:size table-size :set-size! set-table-size!})
+                      ($ StackForm {:stack stack-size :set-stack! set-stack-size!}))
+        :action-form ($ ActionForm {:actions form-actions :set-actions! set-form-actions!
+                                    :on-submit #(set-table-actions! form-actions)})
+        :range-form ($ RangeForm {:on-submit #(set-strategy! (convert-ranges %))})
+        :summary ($ StrategySummary {:strat-text strat-text})})))

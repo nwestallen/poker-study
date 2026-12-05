@@ -2,11 +2,13 @@
   (:require [helix.core :refer [defnc]]
             [helix.dom :as d]
             [shadow.css :refer [css]]
-            ["react-dom/client" :as rdom]))
+            [app.components.formstyle :as form]))
 
 (defnc ActionForm [{:keys [on-submit actions set-actions!]}]
-  (d/form {:class-name (css :text-white :text-shadow-md :h-fit :w-full :my-3 :rounded-lg :p-2 :bg-gray) :on-submit #(do (.preventDefault %) (.log js/console actions) (on-submit actions))}
-          (d/h3 {:class-name (css :font-bold :mb-2)} "Action Sequence Input")
-          (d/div (d/input {:type "text" :class-name (css :text-black {:box-shadow "inset 0 0 3px black"} {:width "98%"}) :value actions :on-change (fn [e] (set-actions! e.target.value))}))
-   (d/input {:type "submit" :value "Submit" :class-name (css :rounded-md :font-bold :bg-charcoal :text-white :py-1 :text-sm :px-2 :mt-2 [:hover :bg-slate :cursor-pointer])}))
-  )
+  (d/form {:class-name (str form/panel " " (css [:desktop :my-3]))
+           :on-submit #(do (.preventDefault %) (on-submit actions))}
+          (d/label {:class-name form/field}
+                   (d/span {:class-name (css :font-bold)} "Action Sequence Input")
+                   (d/input {:type "text" :class-name form/input
+                             :value actions :on-change #(set-actions! (.. % -target -value))}))
+          (d/input {:type "submit" :value "Submit" :class-name form/submit})))

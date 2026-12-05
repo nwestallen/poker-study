@@ -16,9 +16,13 @@
           [(keyword (str prefix n)) {prop (str "var(--" n ")")}])))
 
 (defn css-release [& args]
-  (let [build-state
+  (let [stacked "(width < 64rem) or (aspect-ratio < 1)"
+        build-state
         (-> (cb/start)
-            (update :aliases merge (theme-aliases))
+            (update :aliases merge (theme-aliases)
+                    {:desktop "@media (min-width: 64rem) and (aspect-ratio >= 1)"
+                     :narrow (str "@media " stacked)
+                     :wide-stacked (str "@media (min-width: 36rem) and (" stacked ")")})
             (cb/index-path (io/file "src" "main") {})
             (cb/generate
              '{:ui

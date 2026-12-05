@@ -1,31 +1,36 @@
 (ns app.components.mixslider
   (:require [helix.core :refer [defnc $ <>]]
-            [helix.hooks :as hooks]
             [helix.dom :as d]
             [shadow.css :refer [css]]
             [app.components.cardchart :refer [MixSquare]]
             [app.actions :as action-spec]
-            [app.utils.strategy :as strategy]
-            ["react-dom/client" :as rdom]))
+            [app.utils.strategy :as strategy]))
+
+(def ^:private thumb-style
+  (css :absolute :w-full :h-0 {:top "50%" :appearance "none" :pointer-events "none"}
+       ["&::-webkit-slider-thumb" {:appearance "none" :background-color "lightgrey" :width "14px"
+                                   :height "14px" :cursor "pointer" :pointer-events "auto"}]
+       ["&::-moz-range-thumb" {:background-color "lightgrey" :width "14px" :height "14px"
+                               :cursor "pointer" :pointer-events "auto"}]
+       [:narrow
+        ["&::-webkit-slider-thumb" :w-5 :h-7 :border :border-slate :rounded-md :bg-white]
+        ["&::-moz-range-thumb" :w-5 :h-7 :border :border-slate :rounded-md :bg-white]]))
 
 (defnc ActionInputs [{:keys [mix set-mix]}]
-  (d/div {:class-name (css :flex :flex-row :w-full :text-xs)}
+  (d/div {:class-name (css :flex :w-full :text-xs
+                           [:narrow :grid :gap-1
+                            {:grid-template-columns "repeat(auto-fit, minmax(min(100%, 2.5rem), 1fr))"}])}
          (for [a strategy/actions]
-           (d/div {:key (name a)
-                   :class-name (str (css :rounded-md :p-1 :flex-1) " " (action-spec/bg-class a))}
-                  (d/p {:class-name (css :text-white :text-center)} (action-spec/label a))
-                  (d/input {:type "text" :class-name (css :w-full :text-white :text-center {:background "transparent"})
-                            :value (get mix a 0)
-                            :on-change (fn [e] (set-mix (assoc mix a (js/parseInt e.target.value))))})))))
-
-(defnc HeightInput [{:keys [height set-height]}]
-  (d/div {:class-name (css :flex :flex-col :p-1 :rounded-md :text-white :shadow-lg :text-xs :bg-charcoal)}
-         (d/p {:class-name (css :text-center)} "Range")
-         (d/input {:type "text" :class-name (css :w-full :text-center :text-white :bg-charcoal) :value height :on-change (fn [e] (set-height (js/parseInt e.target.value)))})))
-
-(defn thumb-style []
-  (css {:top "50%"} {:-webkit-appearance "none"} {:appearance "none"} :w-full :absolute {:height "0px"} {:pointer-events "none"}
-       ["&::-webkit-slider-thumb" {:-webkit-appearance "none"} {:background-color "lightgrey"} {:width "14px"} {:height "14px"} {:cursor "pointer"} {:pointer-events "all"}]))
+           (d/label {:key (name a)
+                     :class-name (str (css :flex-1 :p-1 :rounded-md :text-white :text-center
+                                           [:narrow :min-w-0 :px-0 :font-semibold {:font-size "0.8rem"}])
+                                      " " (action-spec/bg-class a))}
+                    (d/span {:class-name (css :block)} (action-spec/label a))
+                    (d/input {:type "text" :input-mode "numeric"
+                              :class-name (css :w-full :text-center :bg-transparent
+                                               [:narrow :min-w-0 :text-base])
+                              :value (get mix a 0)
+                              :on-change (fn [e] (set-mix (assoc mix a (js/parseInt e.target.value))))})))))
 
 (defnc MixSlider
   "One thumb per boundary between adjacent actions (n-1 thumbs). Thumb i's
@@ -43,41 +48,70 @@
                                 edges (concat [0] bs [100])
                                 new-pcts (map - (rest edges) edges)]
                             (set-mix (zipmap strategy/actions new-pcts))))]
-    (d/div {:class-name (css :w-full :relative :shadow-lg)}
-           (d/svg {:xlmns "http://www.w3.org/2000/svg" :viewBox "0 0 100 12" :width "100%" :height "14px" :preserveAspectRatio "none"}
+    (d/div {:class-name (css :relative :w-full :shadow-lg
+                             [:narrow :grid :items-center :h-8 :shadow-none])}
+           (d/svg {:class-name (css :w-full {:height "14px"} [:narrow :h-3 :rounded]) :viewBox "0 0 100 12" :preserveAspectRatio "none" :aria-hidden true}
                   (map (fn [i x {:keys [pct color]}]
-                         (d/rect {:key i :x x :width pct :height 100 :fill color}))
+                         (d/rect {:key i :x x :width pct :height 12 :fill color}))
                        (range)
                        (reductions + 0 pcts)
                        (action-spec/mix->segments mix)))
            (for [[i b] (map-indexed vector bounds)]
-             (d/input {:type "range" :min 0 :max 100 :key i
-                       :class-name (thumb-style)
+             (d/input {:type "range" :min 0 :max 100 :key i :class-name thumb-style
+                       :aria-label (str (action-spec/label (nth strategy/actions i)) " mix boundary")
                        :value b
                        :on-change (fn [e] (update-boundary i (js/parseInt e.target.value)))})))))
 
-(defnc HeightSlider [{:keys [height set-height]}]
-  (d/input {:type "range" :class-name (css :shadow-lg {:writing-mode "vertical-lr"} {:direction "rtl"} {:vertical-align "bottom"} {:-webkit-appearance "none"} {:appearance "none"} :bg-charcoal {:width "14px"}
-                                           ["&::-webkit-slider-thumb" {:-webkit-appearance "none"} {:background-color "lightgrey"} {:width "14px"} {:height "14px"} :cursor-pointer]) :on-change (fn [e] (set-height (js/parseInt e.target.value))) :value height}))
-
-(defnc SliderSquare [{:keys [mix set-mix height set-height update]}]
-  (d/div {:class-name (css :flex :flex-row :rounded-xl :p-2 :shadow-xl :text-shadow-sm {:width "100%"} :bg-gray)}
-  (d/div {:class-name (css :flex :flex-col {:width "100%"})}
-         (d/div {:class-name (css :shadow-lg)} ($ MixSquare {:hand "AA" :act update}))
-         (d/div {:class-name (css {:height "14px" :margin-top "5%"})} ($ MixSlider {:mix mix :set-mix set-mix}))
-         (d/div {:class-name (css {:margin-top "5%"} :shadow-lg)} ($ ActionInputs {:mix mix :set-mix set-mix}))
-         )
-  (d/div {:class-name (css {:margin-left "5%"})} ($ HeightSlider {:height height :set-height set-height}))
-  (d/div {:class-name (css {:margin-left "5%" :width "20%" :margin-top "20%"} :min-w-min)} ($ HeightInput {:height height :set-height set-height}))
-  )
-  )
-
-(defnc SimpleSlider [{:keys [mix set-mix update]}]
-  (d/div {:class-name (css :flex :flex-row :rounded-xl :p-2 :shadow-xl :text-shadow-sm {:width "100%"} :bg-gray)}
-  (d/div {:class-name (css :flex :flex-col {:width "100%"})}
-         (d/div {:class-name (css :shadow-lg)} ($ MixSquare {:hand "AA" :act update}))
-         (d/div {:class-name (css {:height "14px" :margin-top "5%"})} ($ MixSlider {:mix mix :set-mix set-mix}))
-         (d/div {:class-name (css {:margin-top "5%"} :shadow-lg)} ($ ActionInputs {:mix mix :set-mix set-mix}))
-         )
-  )
-  )
+(defnc PaintControls [{:keys [mix set-mix height set-height update]}]
+  (d/div {:class-name (css :flex :w-full :rounded-xl :p-2 :shadow-xl :bg-gray
+                           [:narrow :grid :gap-x-3 :gap-y-2 :min-w-0 :items-center
+                            :p-3 :rounded-lg :shadow-none
+                            {:grid-template-columns "minmax(0, 1fr) auto minmax(0, 1fr)"}]
+                           [:wide-stacked
+                            {:grid-template-columns "auto auto auto minmax(0, 1fr)"}])}
+         (d/div {:class-name (css :flex :flex-col :w-full [:narrow {:display "contents"}])}
+                (d/div {:class-name (str (css :shadow-lg
+                                              [:narrow :justify-self-center :shadow-none
+                                               {:grid-column "1 / -1" :grid-row "1" :width "min(32vw, 7rem)"}]
+                                              [:wide-stacked :w-20
+                                               {:grid-column "1" :grid-row "1 / span 2"}])
+                                         (when set-height
+                                           (str " " (css ["@media (width < 36rem)" :justify-self-end {:grid-column "1"}]))))}
+                       ($ MixSquare {:hand "AA" :act update}))
+                (d/div {:class-name (css {:height "14px" :margin-top "5%"}
+                                         [:narrow :h-auto :mt-0 :w-full
+                                          {:grid-column "1 / -1" :grid-row "2"}]
+                                         [:wide-stacked {:grid-column "4" :grid-row "1"}])}
+                       ($ MixSlider {:mix mix :set-mix set-mix}))
+                (d/div {:class-name (css :shadow-lg {:margin-top "5%"}
+                                         [:narrow :shadow-none :mt-0 :w-full
+                                          {:grid-column "1 / -1" :grid-row "3"}]
+                                         [:wide-stacked {:grid-column "4" :grid-row "2"}])}
+                       ($ ActionInputs {:mix mix :set-mix set-mix})))
+         (when set-height
+           (<>
+            (d/div {:class-name (css {:margin-left "5%"}
+                                     [:narrow :ml-0 {:grid-column "2" :grid-row "1"}]
+                                     [:wide-stacked {:grid-row "1 / span 2"}])}
+                   (d/input {:type "range" :aria-label "Range height" :min 0 :max 100 :value height
+                             :class-name (css :shadow-lg :bg-charcoal
+                                              {:writing-mode "vertical-lr" :direction "rtl" :appearance "none"
+                                               :vertical-align "bottom" :width "14px"}
+                                              ["&::-webkit-slider-thumb" {:appearance "none" :background-color "lightgrey"
+                                                                          :width "14px" :height "14px" :cursor "pointer"}]
+                                              [:narrow :w-6 :shadow-none :bg-transparent
+                                               {:height "min(32vw, 7rem)" :appearance "auto" :accent-color "var(--charcoal)"}]
+                                              [:wide-stacked :h-20])
+                             :on-change #(set-height (js/parseInt (.. % -target -value)))}))
+            (d/div {:class-name (css :min-w-min {:margin-left "5%" :width "20%" :margin-top "20%"}
+                                     [:narrow :m-0 :w-14
+                                      {:grid-column "3" :grid-row "1"}]
+                                     [:wide-stacked {:grid-row "1 / span 2"}])}
+                   (d/label {:class-name (css :flex :flex-col :p-1 :rounded-md :text-white :text-center :text-xs
+                                              :shadow-lg :bg-charcoal
+                                              [:narrow :shadow-none :font-semibold {:font-size "0.8rem"}])}
+                            "Range"
+                            (d/input {:type "text" :input-mode "numeric" :value height
+                                      :class-name (css :w-full :text-center :bg-charcoal
+                                                       [:narrow :text-base])
+                                      :on-change #(set-height (js/parseInt (.. % -target -value)))})))))))
