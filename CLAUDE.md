@@ -31,39 +31,32 @@ under `npm run dev`) or a manual rebuild — the browser won't pick up new class
 otherwise. Exception: `build.clj` itself is loaded once per dev-server JVM, so
 editing *it* requires a restart (`npx shadow-cljs stop`, then `npm run dev`).
 
+`app.breakpoints/desktop` supplies the media query to the table orientation
+listener and the shadow-css `:desktop` alias. The `:narrow` alias uses its
+complement. The CSS watcher reloads the shared definition when it changes.
+
 ### Theming
 
 The palette (maroon, red, green, blue, charcoal, gray, slate) is defined in
 exactly one place: `src/main/app/theme.css`, as `:root` custom properties, pulled into
 `ui.css` via `:shadow.css/include` ns metadata on `app.core`. Consume it via:
 
-- **`(css ...)` forms**: generated aliases `:bg-red`, `:text-charcoal`,
-  `:border-slate`, etc. — `theme-aliases` in `build.clj` derives one
-  `bg-/text-/border-` triple per variable in `theme.css`, each emitting
-  `var(--name)`. Gradients reference `var(--red)` etc. directly in value strings.
-- **Runtime strings** (ECharts options, SVG attributes — these can't resolve
-  `var()`): `(app.theme/color :red)`, which reads the variable from computed style.
-- **Data-driven HTML styling** (picking a color from the action spec at
-  runtime): select a static class from the `app.actions/bg-class` map — the
-  actions are a fixed enumerable set, so no inline `:style` is needed. Inline
-  `:style` is reserved for values genuinely computed at runtime; the pokertable
-  seat/bet positions (continuous, parametric in seat index and count) are the
-  only remaining uses.
+- In `(css ...)` forms, use palette aliases such as `:bg-red`, `:text-charcoal`,
+  `:border-slate`, and `:accent-charcoal`. The CSS build generates these from
+  `theme.css`. The by-suit checkbox uses the charcoal accent at every width.
+- Use `(theme/color :green)` and the other palette keys for colors passed from
+  ClojureScript, including SVG fills, strokes and ECharts options. The helper
+  reads the value of the custom property from the document root.
 
 ### Actions
 
 The canonical action slots are `app.utils.strategy/actions`:
 `[:allin :raise :call :fold]` — this vector fixes drawing order (leftmost
 segment first) and URL-encoding order, so it is **append-only**. The data layer
-knows only these keywords; all presentation (color per action, display label)
-lives in `app.actions` (`action-colors`, `action-labels`, `bg-class`, `color`,
-`label`, `mix->segments`). `bg-class` is the static per-action
-`(css :bg-*)` class map — use it (joined onto the base class with `str`)
-whenever an HTML element needs an action's color. Changing what a slot *means* for study purposes
-(e.g. red = "3-Bet") is a relabel in `app.actions`, not a data-model change.
-Chart components render any number of actions programmatically from ordered
-`{:pct :color}` segments (`app.components.cardchart/segment-rects`) — never
-enumerate per-action rects or combinations.
+knows only these keywords. In `app.actions`, `action-colors` maps each action to
+its palette color and `bg-class` assigns its shadow-css background class.
+`mix->segments` returns ordered maps with `:pct` and `:color`. Charts pass
+that color to the SVG `:fill` attribute.
 
 Never hardcode the palette's rgb values; adding a variable to `theme.css`
 automatically creates its aliases. Deliberately *outside* the theme: one-off
@@ -85,9 +78,12 @@ Two pages, routed by react-router-dom in `app.core`:
 - `/` → `RangeTest` (`components/rangetest.cljs`) — quiz yourself against an answer.
 - `/create` → `Creator` (`components/creator.cljs`) — paint and share a strategy.
 
-Both routes read shared scenarios through `app.scenario`. Creator replaces the
-current browser history entry as the author edits. Its share button uses the same
-query string. Navigating to another URL initializes the editor from that URL.
+Both routes pass React Router's search params to `app.scenario`. Creator edits
+the full-precision scenario in React state and publishes its share params with a
+router replacement. Its share button uses those same params. Replacements carry
+the editor key in router state so painting preserves the brush and unsubmitted
+action text. Navigating to another scenario initializes a new editor. For URLs
+with a fragment, Creator supplies both the search and hash to `navigate`.
 Test keeps its guess local. Painting distributes a hand’s original weight across
 the actions in the brush. Clear restores the fold guess at that same weight.
 

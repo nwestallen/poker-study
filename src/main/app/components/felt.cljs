@@ -14,4 +14,5 @@
             :fill "none" :aria-hidden true
             :class-name (or class-name (css {:padding "7%" :filter "drop-shadow(2px 2px 2px rgba(0,0,0,0.2))"}))}
       (d/rect {:x inset :y inset :width (- width border-width) :height diameter
-               :rx (/ diameter 2) :ry (/ diameter 2) :fill fill :stroke border :stroke-width border-width}))))
+               :rx (/ diameter 2) :ry (/ diameter 2) :stroke-width border-width
+               :fill fill :stroke border}))))

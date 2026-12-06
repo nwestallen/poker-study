@@ -18,8 +18,8 @@
             [app.utils.tablelogic :refer [seatnames]]
             ["react-router-dom" :as router]))
 
-(defnc ScenarioEditor [{:keys [initial]}]
-  (let [[spot set-spot!] (hooks/use-state initial)
+(defnc ScenarioEditor [{:keys [params replace-params!]}]
+  (let [[spot set-spot!] (hooks/use-state #(scenario/from-params params))
         {:keys [strategy actions table-size stack-size collected-pot title]} spot
         [form-actions set-form-actions!] (hooks/use-state actions)
         [mix set-mix!] (hooks/use-state {:allin 25, :raise 25, :call 25, :fold 25})
@@ -27,18 +27,16 @@
         brush (hooks/use-memo [mix height] (update-vals mix #(js/parseFloat (.toFixed (* (/ height 100) %) 2))))
         strat-text (hooks/use-memo [strategy] (abbrv-strat strategy action-spec/label))
         encoded (hooks/use-memo [strategy] (encode-strategy strategy))
-        query (hooks/use-memo [spot encoded] (scenario/query-string spot encoded))
+        share-params (hooks/use-memo [spot encoded] (scenario/to-params spot encoded))
         copy-url (fn []
-                   (-> (js/navigator.clipboard.writeText (str js/window.location.origin "/?" query))
+                   (-> (js/navigator.clipboard.writeText (str js/window.location.origin "/?" share-params))
                        (.then #(js/alert "Test URL copied to clipboard!"))
                        (.catch #(js/alert "Could not copy the test URL."))))]
 
     (hooks/use-effect
-     [query]
-     (let [location js/window.location]
-       (when-not (= (str "?" query) (.-search location))
-         (.replaceState js/history (.-state js/history) ""
-                        (str (.-pathname location) "?" query (.-hash location)))))
+     [params share-params replace-params!]
+     (when-not (= (str params) (str share-params))
+       (replace-params! share-params))
      js/undefined)
 
     ($ StudyLayout
@@ -53,9 +51,10 @@
                             :seats ((keyword table-size) seatnames) :actions actions}))
         :chart ($ Paintchart {:strategy strategy :on-paint #(set-spot! assoc-in [:strategy %] brush)})
         :paint ($ PaintControls {:mix mix :set-mix set-mix! :height height :set-height set-height! :update brush})
-        :buttons [["Simplify" #(set-spot! update :strategy simplify-strat)]
-                  ["Clear" #(set-spot! assoc :strategy all-fold)]
-                  ["URL" copy-url]]
+        :buttons (<>
+                  (d/button {:type "button" :on-click #(set-spot! update :strategy simplify-strat)} "Simplify")
+                  (d/button {:type "button" :on-click #(set-spot! assoc :strategy all-fold)} "Clear")
+                  (d/button {:type "button" :on-click copy-url} "URL"))
         :settings (<> ($ TableForm {:size table-size :set-size! #(set-spot! assoc :table-size %)})
                       ($ AmountForm {:label "Stack Size" :value stack-size
                                      :on-change #(set-spot! assoc :stack-size %)})
@@ -67,7 +66,16 @@
         :summary ($ StrategySummary {:strat-text strat-text})})))
 
 (defnc Creator []
-  (let [location (router/useLocation)
-        search (.-search location)
-        initial (hooks/use-memo [search] (scenario/from-search search))]
-    ($ ScenarioEditor {:key (.-key location) :initial initial})))
+  (let [[params set-params!] (router/useSearchParams)
+        location (router/useLocation)
+        navigate (router/useNavigate)
+        route-state (.-state location)
+        editor-key (or (some-> route-state (aget "scenarioEditorKey")) (.-key location))
+        options #js {:replace true
+                     :state (js/Object.assign #js {} route-state #js {:scenarioEditorKey editor-key})}
+        fragment (.-hash location)
+        replace-params! (fn [next-params]
+                          (if (seq fragment)
+                            (navigate #js {:search (str next-params) :hash fragment} options)
+                            (set-params! next-params options)))]
+    ($ ScenarioEditor {:key editor-key :params params :replace-params! replace-params!})))

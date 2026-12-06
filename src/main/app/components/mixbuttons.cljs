@@ -19,40 +19,30 @@
     (< (count selected) 2) (conj selected a)
     :else selected))
 
-(defn box-style []
-  (css :w-9 :h-9 :rounded-lg
-       [:narrow :w-8 :h-8 :rounded-md]
-       :shadow-md :border-2 :border-slate
+(def ^:private box-style
+  (css :w-9 :h-9 :rounded-lg :border-0 :shadow-sm
        {:appearance "none"
         :-webkit-appearance "none"
         :cursor "pointer"}
-       ["&:checked" :border-charcoal]))
-
-(defn check-style []
-  (css :absolute :flex :items-center :justify-center
-       :text-xl :font-bold :text-white
-       {:top "0"
-        :left "0"
-        :right "0"
-        :bottom "0"
-        :pointer-events "none"
-        :opacity "0"
-        :text-shadow "1px 1px 2px rgba(0,0,0,0.5)"}
-       ["input:checked + &" {:opacity "1"}]))
+       ["&:checked" :border
+        {:border-color "rgb(255 255 255 / 50%)"
+         :background-image "url(../checkmark.svg)"
+         :background-position "center"
+         :background-repeat "no-repeat"
+         :background-size "1.5rem 1.5rem"}]
+       [:narrow :w-8 :h-8 :rounded-md]
+       ["&:focus-visible" {:outline "2px solid white" :outline-offset "2px"}]))
 
 (defnc ActionChecks [{:keys [selected set-selected!]}]
   (d/div {:class-name (css :flex :items-center :justify-evenly
                            [:narrow :grid :gap-1
                             {:grid-template-columns "repeat(auto-fit, minmax(min(100%, 2.5rem), 1fr))"}])}
          (for [a strategy/actions]
-           (d/label {:key (name a) :class-name (css :flex :flex-col :items-center :cursor-pointer
-                                                         [:narrow {:min-height "2.75rem"}])}
-                    (d/div {:class-name (css :relative)}
-                           (d/input {:type "checkbox"
-                                     :checked (boolean (some #{a} selected))
-                                     :on-change #(set-selected! (fn [sel] (toggle-action sel a)))
-                                     :class-name (str (box-style) " " (action-spec/bg-class a))})
-                           (d/span {:class-name (check-style) :aria-hidden true} "✓"))
+           (d/label {:key (name a) :class-name (css :flex :flex-col :items-center :gap-1 :cursor-pointer
+                                                    [:narrow {:min-height "2.75rem"}])}
+                    (d/input {:type "checkbox" :checked (boolean (some #{a} selected))
+                              :on-change #(set-selected! (fn [sel] (toggle-action sel a)))
+                              :class-name (str box-style " " (action-spec/bg-class a))})
                     (d/span {:class-name (css :text-xs :font-bold :text-white)}
                             (action-spec/label a))))))
 

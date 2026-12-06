@@ -1,22 +1,7 @@
 (ns app.components.studylayout
-  (:require [helix.core :refer [defnc $]]
+  (:require [helix.core :refer [defnc]]
             [helix.dom :as d]
             [shadow.css :refer [css]]))
-
-(defnc StudyButtons [{:keys [buttons creator?]}]
-  (let [size (if creator?
-               (css :m-1 :text-sm)
-               (css :mt-2 ["&:not(:last-child)" :mr-2]))]
-    (d/div {:class-name (css :flex :flex-wrap
-                             [:narrow :gap-2 {:order 4}])}
-      (for [[label on-click] buttons]
-        (d/button {:key label :type "button" :on-click on-click
-                   :class-name (str size " "
-                                    (css :bg-slate :text-white :text-shadow-sm :font-bold :h-fit :w-fit
-                                         :px-2 :py-1 :rounded-md :shadow-md [:hover :bg-sky-400]
-                                         [:narrow :m-0 :text-base
-                                          {:min-height "2.75rem" :padding "0.4rem 0.85rem"}]))}
-                  label)))))
 
 (defnc StudyLayout [{:keys [creator? scenario settings summary chart paint action-form range-form buttons]}]
   (d/main {:class-name (str (if creator? (css [:desktop :mx-2 :mb-2 :mt-6])
@@ -51,4 +36,14 @@
       (when range-form
         (d/div {:class-name (css {:display "contents"} [:narrow :block {:order 3}])}
           range-form))
-      ($ StudyButtons {:buttons buttons :creator? creator?}))))
+      (d/div {:class-name (str (if creator?
+                                 (css ["& > button" :m-1 :text-sm])
+                                 (css ["& > button" :mt-2] ["& > button:not(:last-child)" :mr-2]))
+                               " "
+                               (css :flex :flex-wrap
+                                    ["& > button" :bg-slate :text-white :text-shadow-sm :font-bold :h-fit :w-fit
+                                     :px-2 :py-1 :rounded-md :shadow-md]
+                                    ["& > button:hover" :bg-sky-400]
+                                    [:narrow :gap-2 {:order 4}
+                                     ["& > button" :m-0 :text-base {:min-height "2.75rem" :padding "0.4rem 0.85rem"}]]))}
+        buttons))))

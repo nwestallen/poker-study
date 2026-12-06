@@ -59,7 +59,7 @@
                                   [:desktop :p-0 :border-0])}
         (d/h2 {:id "score-title" :class-name (str compact-label " " (css :text-xl :font-bold))} "Results")
         (d/button {:class-name (str report-button " " (css [:desktop :px-2 :py-1]))
-                   :on-click #(.close (.-current dialog))} "Close"))
+                   :on-click on-close} "Close"))
       (d/div {:class-name (css :grid :items-start
                                {:grid-template-columns "minmax(0, 1fr)" :grid-template-areas "'summary' 'guess' 'answer'"
                                 :gap "var(--score-gutter)" :padding "var(--score-gutter)"}

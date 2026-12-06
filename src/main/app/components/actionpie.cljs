@@ -2,8 +2,7 @@
   (:require [helix.core :refer [defnc $]]
             [helix.dom :as d]
             [shadow.css :refer [css]]
-            [app.actions :as action-spec]
-            [app.utils.strategy :as strategy]))
+            [app.actions :as action-spec]))
 
 (defn- angle-to-coords [angle radius center]
   [(+ center (* radius (Math/sin (* (/ angle 180) Math/PI))))
@@ -15,21 +14,20 @@
     (if (>= (- end-angle start-angle) 360)
       (d/circle {:cx center :cy center :r radius :fill color})
       (let [[start-x start-y] (angle-to-coords start-angle radius center)]
-        (d/path {:d (str "M " center " " center 
+        (d/path {:d (str "M " center " " center
                         " L " start-x " " start-y
                         " A " radius " " radius " 0 " large-arc " 1 "
                         end-x " " end-y " Z")
                  :fill color})))))
 
 (defnc ActionPie [{:keys [actions]}]
-  (let [action-data (map (fn [a] {:type a :pct (get actions a 0) :color (action-spec/color a)})
-                         strategy/actions)
+  (let [action-data (action-spec/mix->segments actions)
         total (reduce + (map :pct action-data))
         radius 49
         center 50]
     (if (= total 0)
       (d/div {:class-name (css {:width "100%" :height "100%"})})
-      (d/svg {:width "100%" :viewBox "0 0 100 100" :fill "none" 
+      (d/svg {:width "100%" :viewBox "0 0 100 100" :fill "none"
               :class-name (css {:filter "drop-shadow(2px 2px 2px rgba(0,0,0,0.2))"})}
         (loop [data action-data
                current-angle 0

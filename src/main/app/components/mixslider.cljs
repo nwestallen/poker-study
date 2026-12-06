@@ -8,13 +8,15 @@
 
 (def ^:private thumb-style
   (css :absolute :w-full :h-0 {:top "50%" :appearance "none" :pointer-events "none"}
-       ["&::-webkit-slider-thumb" {:appearance "none" :background-color "lightgrey" :width "14px"
-                                   :height "14px" :cursor "pointer" :pointer-events "auto"}]
-       ["&::-moz-range-thumb" {:background-color "lightgrey" :width "14px" :height "14px"
-                               :cursor "pointer" :pointer-events "auto"}]
+       ["&::-webkit-slider-thumb" :box-content :border-0
+        {:appearance "none" :background-color "lightgrey" :width "14px" :height "20px"
+         :border-radius "3px" :cursor "pointer" :pointer-events "auto"}]
+       ["&::-moz-range-thumb" :box-content :border-0
+        {:background-color "lightgrey" :width "14px" :height "20px"
+         :border-radius "3px" :cursor "pointer" :pointer-events "auto"}]
        [:narrow
-        ["&::-webkit-slider-thumb" :w-5 :h-7 :border :border-slate :rounded-md :bg-white]
-        ["&::-moz-range-thumb" :w-5 :h-7 :border :border-slate :rounded-md :bg-white]]))
+        ["&::-webkit-slider-thumb" {:border "5px solid transparent" :border-radius "8px" :background-clip "padding-box"}]
+        ["&::-moz-range-thumb" {:border "5px solid transparent" :border-radius "8px" :background-clip "padding-box"}]]))
 
 (defnc ActionInputs [{:keys [mix set-mix]}]
   (d/div {:class-name (css :flex :w-full :text-xs
@@ -50,7 +52,7 @@
                             (set-mix (zipmap strategy/actions new-pcts))))]
     (d/div {:class-name (css :relative :w-full :shadow-lg
                              [:narrow :grid :items-center :h-8 :shadow-none])}
-           (d/svg {:class-name (css :w-full {:height "14px"} [:narrow :h-3 :rounded]) :viewBox "0 0 100 12" :preserveAspectRatio "none" :aria-hidden true}
+           (d/svg {:class-name (css :w-full :rounded-sm :overflow-hidden {:height "14px"} [:narrow :shadow-lg]) :viewBox "0 0 100 12" :preserveAspectRatio "none" :aria-hidden true}
                   (map (fn [i x {:keys [pct color]}]
                          (d/rect {:key i :x x :width pct :height 12 :fill color}))
                        (range)
@@ -77,7 +79,7 @@
                                                {:grid-column "1" :grid-row "1 / span 2"}])
                                          (when set-height
                                            (str " " (css ["@media (width < 36rem)" :justify-self-end {:grid-column "1"}]))))}
-                       ($ MixSquare {:hand "AA" :act update}))
+                       ($ MixSquare {:hand :AA :act update}))
                 (d/div {:class-name (css {:height "14px" :margin-top "5%"}
                                          [:narrow :h-auto :mt-0 :w-full
                                           {:grid-column "1 / -1" :grid-row "2"}]
@@ -94,13 +96,18 @@
                                      [:narrow :ml-0 {:grid-column "2" :grid-row "1"}]
                                      [:wide-stacked {:grid-row "1 / span 2"}])}
                    (d/input {:type "range" :aria-label "Range height" :min 0 :max 100 :value height
-                             :class-name (css :shadow-lg :bg-charcoal
+                             :class-name (css :box-content :bg-transparent
                                               {:writing-mode "vertical-lr" :direction "rtl" :appearance "none"
                                                :vertical-align "bottom" :width "14px"}
-                                              ["&::-webkit-slider-thumb" {:appearance "none" :background-color "lightgrey"
-                                                                          :width "14px" :height "14px" :cursor "pointer"}]
-                                              [:narrow :w-6 :shadow-none :bg-transparent
-                                               {:height "min(32vw, 7rem)" :appearance "auto" :accent-color "var(--charcoal)"}]
+                                              ["&::-webkit-slider-runnable-track" :w-full :h-full :bg-charcoal :shadow-lg :rounded-sm]
+                                              ["&::-moz-range-track" :w-full :h-full :bg-charcoal :shadow-lg :rounded-sm]
+                                              ["&::-webkit-slider-thumb" :border-0
+                                               {:appearance "none" :background-color "lightgrey" :width "20px" :height "14px"
+                                                :margin-left "-3px" :border-radius "3px" :cursor "pointer"}]
+                                              ["&::-moz-range-thumb" :border-0
+                                               {:background-color "lightgrey" :width "20px" :height "14px"
+                                                :border-radius "3px" :cursor "pointer"}]
+                                              [:narrow {:padding "0 5px" :height "min(32vw, 7rem)"}]
                                               [:wide-stacked :h-20])
                              :on-change #(set-height (js/parseInt (.. % -target -value)))}))
             (d/div {:class-name (css :min-w-min {:margin-left "5%" :width "20%" :margin-top "20%"}

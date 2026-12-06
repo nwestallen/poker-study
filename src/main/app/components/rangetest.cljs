@@ -34,8 +34,9 @@
          :chart ($ Paintchart {:strategy strategy :on-paint #(set-strategy! paint-quiz-hand answer % mix)})
          :paint (<> ($ PaintControls {:mix mix :set-mix set-mix! :update mix})
                     ($ MixButtons {:set-mix! set-mix!}))
-         :buttons [["Submit" #(set-show-an! true)]
-                   ["Clear" #(set-strategy! (keep-heights answer))]]
+         :buttons (<>
+                   (d/button {:type "button" :on-click #(set-show-an! true)} "Submit")
+                   (d/button {:type "button" :on-click #(set-strategy! (keep-heights answer))} "Clear"))
          :summary ($ StrategySummary {:strat-text strat-text})})
 
      (when show-an
@@ -43,7 +44,7 @@
                      :set-strategy! set-strategy!})))))
 
 (defnc RangeTest []
-  (let [location (router/useLocation)
-        search (.-search location)
-        spot (hooks/use-memo [search] (scenario/from-search search))]
+  (let [[params] (router/useSearchParams)
+        location (router/useLocation)
+        spot (hooks/use-memo [params] (scenario/from-params params))]
     ($ Quiz {:key (.-key location) :spot spot})))

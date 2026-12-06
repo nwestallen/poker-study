@@ -3,12 +3,13 @@
             [helix.hooks :as hooks]
             [helix.dom :as d]
             [shadow.css :refer [css]]
+            [app.breakpoints :as breakpoints]
             [app.components.cards :refer [card-img]]
             [app.components.felt :as felt :refer [Felt]]
             [app.components.portraitpokertable :refer [PortraitPokerTable]]
             [app.components.pokerseat :refer [PokerSeat]]
-            [app.utils.tablelogic :refer [stack-chips derive-table-state]]
-            [app.theme :as theme]))
+            [app.theme :as theme]
+            [app.utils.tablelogic :refer [stack-chips derive-table-state]]))
 
 
 (def chip-pos
@@ -113,7 +114,8 @@
   (let [n (count seats)]
     (d/div {:class-name (css :relative {:width "100%"} :border :border-black :rounded-xl :shadow-md :p-7)}
      (d/div {:class-name (css :relative {:width "100%"} {:container-type "inline-size"} :flex :text-shadow-sm)}
-         ($ Felt {:fill (theme/color :green)  :border (theme/color :charcoal) :border-width felt/rail-width :width felt/table-width :height felt/table-height})
+         ($ Felt {:fill (theme/color :green) :border (theme/color :charcoal)
+                  :border-width felt/rail-width :width felt/table-width :height felt/table-height})
          (d/div {:class-name (css {:width "39%"} :flex :absolute {:top "33%"} {:left "30%"})}
                 (map #(d/div {:class-name (css {:width "20%"})} (card-img %)) cards)
                 )
@@ -136,13 +138,13 @@
          )))
   )
 
-(defnc PokerTable [props]
+(defnc PokerTable [{:keys [seats cards active-seat button-seat pot bets stacks folds]}]
   (let [host (hooks/use-ref nil)
         [portrait? set-portrait!] (hooks/use-state false)]
     (hooks/use-layout-effect
       :once
       (let [node (.-current host)
-            desktop (js/window.matchMedia "(min-width: 64rem) and (aspect-ratio >= 1)")
+            desktop (js/window.matchMedia breakpoints/desktop)
             measure (fn []
                       (let [rem-size (js/parseFloat (.-fontSize (js/getComputedStyle js/document.documentElement)))
                             table-width (.-width (.getBoundingClientRect node))]
@@ -156,11 +158,15 @@
           (.disconnect observer)
           (.removeEventListener desktop "change" measure))))
     (d/div {:ref host :class-name (css :w-full ["@media (aspect-ratio < 1)" :mx-auto {:max-width "28rem"}])}
-      ($ (if portrait? PortraitPokerTable LandscapePokerTable) {& props}))))
+      ($ (if portrait? PortraitPokerTable LandscapePokerTable)
+         {:seats seats :cards cards :active-seat active-seat :button-seat button-seat
+          :pot pot :bets bets :stacks stacks :folds folds}))))
 
 (defnc TableContainer [{:keys [seats stack-size actions collected-pot]}]
-  (let [{:keys [error] :as snapshot} (derive-table-state seats stack-size actions collected-pot)]
+  (let [{:keys [active-seat button-seat pot bets stacks folds error]}
+        (derive-table-state seats stack-size actions collected-pot)]
     (d/div
-      ($ PokerTable {:seats seats & snapshot})
+      ($ PokerTable {:seats seats :active-seat active-seat :button-seat button-seat
+                     :pot pot :bets bets :stacks stacks :folds folds})
       (when error
         (d/p {:role "alert" :class-name (css :mt-2 :text-maroon)} error)))))

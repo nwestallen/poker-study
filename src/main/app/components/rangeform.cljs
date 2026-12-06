@@ -31,6 +31,6 @@
                                                :gap-1.5 {:min-height "2.5rem"}])}
                             "by-suit?"
                             (d/input {:type "checkbox"
-                                      :class-name (css :mx-1 [:narrow :mx-0 {:accent-color "var(--charcoal)"}])
+                                      :class-name (css :mx-1 :accent-charcoal [:narrow :mx-0])
                                       :checked (:suited? state)
                                       :on-change #(set-state (update state :suited? not))}))))))
