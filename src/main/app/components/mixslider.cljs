@@ -7,16 +7,16 @@
             [app.utils.strategy :as strategy]))
 
 (def ^:private thumb-style
-  (css :absolute :w-full :h-0 {:top "50%" :appearance "none" :pointer-events "none"}
+  (css :absolute :w-full :h-0
+       {:top "50%" :appearance "none" :pointer-events "none"}
        ["&::-webkit-slider-thumb" :box-content :border-0
-        {:appearance "none" :background-color "lightgrey" :width "14px" :height "20px"
-         :border-radius "3px" :cursor "pointer" :pointer-events "auto"}]
+        {:appearance "none" :background-color "lightgrey"
+         :width "14px" :height "20px" :border-radius "3px"
+         :cursor "pointer" :pointer-events "auto"}]
        ["&::-moz-range-thumb" :box-content :border-0
-        {:background-color "lightgrey" :width "14px" :height "20px"
-         :border-radius "3px" :cursor "pointer" :pointer-events "auto"}]
-       [:narrow
-        ["&::-webkit-slider-thumb" {:border "5px solid transparent" :border-radius "8px" :background-clip "padding-box"}]
-        ["&::-moz-range-thumb" {:border "5px solid transparent" :border-radius "8px" :background-clip "padding-box"}]]))
+        {:background-color "lightgrey"
+         :width "14px" :height "20px" :border-radius "3px"
+         :cursor "pointer" :pointer-events "auto"}]))
 
 (defnc ActionInputs [{:keys [mix set-mix]}]
   (d/div {:class-name (css :flex :w-full :text-xs
