@@ -1,6 +1,8 @@
 # Code style
 
-Write source code and tests without explanatory comments or docstrings. Use names and control flow that make the behavior clear. Put user-facing examples in `README.md` and implementation notes in `CLAUDE.md`.
+Write source code and tests without explanatory comments or docstrings. Use names and control flow that make the behavior clear. Put implementation notes in `CLAUDE.md`.
+
+Edit `README.md` only when the user explicitly requests a change to that file. Put user-facing examples there when requested.
 
 Prefer React and Helix for UI state and effects. Let React Router manage navigation and URL updates. Use browser APIs directly for capabilities such as clipboard access.
 

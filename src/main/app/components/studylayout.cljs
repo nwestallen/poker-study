@@ -15,10 +15,10 @@
                                   [:narrow {:display "contents"}]))}
       scenario
       (when settings
-        (d/div {:class-name (css :flex :justify-evenly :gap-x-4
-                                 [:narrow :grid :gap-3
-                                  {:grid-template-columns "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))"}])}
-          settings))
+        (d/div {:class-name (css {:container-type "inline-size"})}
+          (d/div {:class-name (css :grid :grid-cols-2 :gap-3
+                                   ["@container (min-width: 30rem)" :grid-cols-4])}
+            settings)))
       (d/div {:class-name (css [:narrow {:order 5 :overflow-wrap "anywhere"}])}
         summary))
     (d/div {:class-name (str (when-not creator? (css [:desktop :mt-7])) " "

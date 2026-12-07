@@ -24,6 +24,88 @@
   (testing "No option remains once everyone else folds"
     (is (nil? (:active-seat (table/derive-table-state six 80 "F-F-F-F-F"))))))
 
+(deftest ante-payments
+  (testing "Zero in either mode preserves the blind-only hand"
+    (doseq [big-blind? [false true]]
+      (is (= (table/derive-table-state six 80 "F-R3-C")
+             (table/derive-table-state six 80 "F-R3-C" nil {:ante 0 :big-blind-ante? big-blind?})))))
+  (testing "Individual antes stay in the pot after a fold and leave calls at one big blind"
+    (let [state (table/derive-table-state six 80 "F-C" nil {:ante 0.25})]
+      (is (nil? (:error state)))
+      (is (= [4 :CO #{:LJ}] ((juxt :pot :active-seat :folds) state)))
+      (is (= {:LJ 0 :HJ 1 :CO 0 :BTN 0 :SB 0.5 :BB 1} (:bets state)))
+      (is (= {:LJ 79.75 :HJ 78.75 :CO 79.75 :BTN 79.75 :SB 79.25 :BB 78.75}
+             (:stacks state)))))
+  (testing "The big blind posts the stated ante once and keeps its option after a call"
+    (let [state (table/derive-table-state heads-up 80 "C" nil {:ante 1 :big-blind-ante? true})]
+      (is (= [3 :BB] ((juxt :pot :active-seat) state)))
+      (is (= {:SB 1 :BB 1} (:bets state)))
+      (is (= {:SB 79 :BB 78} (:stacks state)))))
+  (testing "A later street already includes antes in its collected pot and starting stacks"
+    (doseq [pot [0 7.5]
+            big-blind? [true false]
+            amount [1 js/NaN]]
+      (is (= (table/derive-table-state heads-up 40 "B2-C" pot)
+             (table/derive-table-state heads-up 40 "B2-C" pot {:ante amount :big-blind-ante? big-blind?}))))))
+
+(deftest short-stacked-ante-payments
+  (testing "An individual ante cannot take more than the starting stack"
+    (let [state (table/derive-table-state six 0.25 "" nil {:ante 1})]
+      (is (= [1.5 nil] ((juxt :pot :active-seat) state)))
+      (is (every? zero? (vals (:bets state))))
+      (is (every? zero? (vals (:stacks state))))))
+  (testing "Individual antes are collected before short blinds"
+    (let [state (table/derive-table-state heads-up 0.75 "" nil {:ante 0.5})]
+      (is (= {:SB 0.25 :BB 0.25} (:bets state)))
+      (is (= {:SB 0 :BB 0} (:stacks state)))
+      (is (= [1.5 nil] ((juxt :pot :active-seat) state)))))
+  (testing "A short big blind posts the live blind first and the small blind can still complete"
+    (let [ante {:ante 1 :big-blind-ante? true}
+          start (table/derive-table-state heads-up 1.25 "" nil ante)
+          called (table/derive-table-state heads-up 1.25 "C" nil ante)]
+      (is (= [1.75 :SB] ((juxt :pot :active-seat) start)))
+      (is (= {:SB 0.5 :BB 1} (:bets start)))
+      (is (= [2.25 nil] ((juxt :pot :active-seat) called)))
+      (is (= {:SB 0.25 :BB 0} (:stacks called)))
+      (is (nil? (:error called)))))
+  (testing "The big blind can call all-in for less when the other players risk their full stacks"
+    (let [state (table/derive-table-state (:3 table/seatnames) 5 "AI-C-C" nil
+                                          {:ante 1 :big-blind-ante? true})]
+      (is (nil? (:error state)))
+      (is (= [15 nil] ((juxt :pot :active-seat) state)))
+      (is (= {:BTN 5 :SB 5 :BB 4} (:bets state)))
+      (is (= {:BTN 0 :SB 0 :BB 0} (:stacks state)))))
+  (testing "The big blind's all-in risks only its stack after paying the ante"
+    (let [ante {:ante 1 :big-blind-ante? true}
+          state (table/derive-table-state heads-up 5 "C-AI-C" nil ante)
+          oversize (table/derive-table-state heads-up 5 "C-R5" nil ante)]
+      (is (nil? (:error state)))
+      (is (= [9 nil] ((juxt :pot :active-seat) state)))
+      (is (= {:SB 1 :BB 0} (:stacks state)))
+      (is (string? (:error oversize)))
+      (is (= (table/derive-table-state heads-up 5 "C" nil ante) (dissoc oversize :error)))))
+  (testing "A heads-up short call returns the unmatched part of the shove"
+    (let [state (table/derive-table-state heads-up 3 "AI-C" nil {:ante 1 :big-blind-ante? true})]
+      (is (nil? (:error state)))
+      (is (= [5 nil] ((juxt :pot :active-seat) state)))
+      (is (= {:SB 2 :BB 2} (:bets state)))
+      (is (= {:SB 1 :BB 0} (:stacks state))))))
+
+(deftest big-blind-all-in-raising-rights
+  (let [play (fn [ante actions]
+               (table/derive-table-state (:3 table/seatnames) 3 actions nil
+                                         {:ante ante :big-blind-ante? true}))]
+    (testing "A short all-in leaves previous bettors a call or fold"
+      (doseq [actions ["R2-C-AI-R3" "R2-C-AI-AI" "R2-C-AI-C-AI"]]
+        (is (string? (:error (play 0.5 actions)))))
+      (let [called (play 0.5 "R2-C-AI-C-C")]
+        (is (nil? (:error called)))
+        (is (= [8 nil] ((juxt :pot :active-seat) called)))))
+    (testing "A full all-in raise reopens betting to earlier callers"
+      (let [raised (play 1 "C-C-AI-R3-C")]
+        (is (nil? (:error raised)))
+        (is (= [9 nil] ((juxt :pot :active-seat) raised)))))))
+
 (deftest raises-and-all-ins
   (testing "A new raise reopens action to callers and skips folders"
     (let [result (table/derive-table-state six 80 "C-F-R2.2-F-F-F-R3.4-C")]
@@ -92,7 +174,11 @@
     (let [result (table/derive-table-state seats depth "" pot)]
       (is (string? (:error result)))
       (is (nil? (:active-seat result)))
-      (is (= {} (:stacks result))))))
+      (is (= {} (:stacks result)))))
+  (doseq [amount [-1 js/NaN js/Infinity]]
+    (let [result (table/derive-table-state six 80 "" nil {:ante amount})]
+      (is (string? (:error result)))
+      (is (nil? (:active-seat result))))))
 
 (deftest chip-layers-keep-their-order-and-denominations
   (is (= [[:Blue 0] [:Red 1] [:Green 2] [:Black 3]] (table/stack-chips 131)))

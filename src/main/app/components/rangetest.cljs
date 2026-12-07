@@ -13,11 +13,10 @@
             [app.actions :as action-spec]
             [app.scenario :as scenario]
             [app.utils.strategy :refer [abbrv-strat keep-heights paint-quiz-hand]]
-            [app.utils.tablelogic :refer [seatnames]]
             ["react-router-dom" :as router]))
 
 (defnc Quiz [{:keys [spot]}]
-  (let [{:keys [actions table-size stack-size collected-pot title] answer :strategy} spot
+  (let [{:keys [title] answer :strategy} spot
         [strategy set-strategy!] (hooks/use-state #(keep-heights answer))
         [show-an set-show-an!] (hooks/use-state false)
         [mix set-mix!] (hooks/use-state {:allin 25, :raise 25, :call 25, :fold 25})
@@ -28,9 +27,7 @@
          (<>
           (d/h2 {:class-name (css :font-bold :text-2xl :my-2 :ml-2 :text-shadow-md
                                   [:narrow :m-0 {:overflow-wrap "anywhere"}])} (if (seq title) title "Range Test"))
-          ($ TableContainer {:stack-size (scenario/stack-depth stack-size)
-                             :collected-pot (scenario/starting-pot collected-pot)
-                             :seats ((keyword table-size) seatnames) :actions actions}))
+          ($ TableContainer {:table (scenario/table-state spot)}))
          :chart ($ Paintchart {:strategy strategy :on-paint #(set-strategy! paint-quiz-hand answer % mix)})
          :paint (<> ($ PaintControls {:mix mix :set-mix set-mix! :update mix})
                     ($ MixButtons {:set-mix! set-mix!}))

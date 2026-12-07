@@ -9,7 +9,7 @@
             [app.components.portraitpokertable :refer [PortraitPokerTable]]
             [app.components.pokerseat :refer [PokerSeat]]
             [app.theme :as theme]
-            [app.utils.tablelogic :refer [stack-chips derive-table-state]]))
+            [app.utils.tablelogic :refer [stack-chips]]))
 
 
 (def chip-pos
@@ -162,9 +162,8 @@
          {:seats seats :cards cards :active-seat active-seat :button-seat button-seat
           :pot pot :bets bets :stacks stacks :folds folds}))))
 
-(defnc TableContainer [{:keys [seats stack-size actions collected-pot]}]
-  (let [{:keys [active-seat button-seat pot bets stacks folds error]}
-        (derive-table-state seats stack-size actions collected-pot)]
+(defnc TableContainer [{:keys [table]}]
+  (let [{:keys [seats active-seat button-seat pot bets stacks folds error]} table]
     (d/div
       ($ PokerTable {:seats seats :active-seat active-seat :button-seat button-seat
                      :pot pot :bets bets :stacks stacks :folds folds})

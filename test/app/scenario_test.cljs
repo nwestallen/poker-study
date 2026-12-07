@@ -19,3 +19,20 @@
   (is (= strategy/blank-strat (:strategy (scenario/from-params (js/URLSearchParams. "strategy=")))))
   (is (nil? (scenario/starting-pot "")))
   (is (= 0 (scenario/starting-pot "0"))))
+
+(deftest sharing-ante-settings
+  (let [legacy (scenario/from-params (js/URLSearchParams.))
+        encoded (scenario/to-params legacy "")]
+    (is (= ["" false] ((juxt :ante :big-blind-ante?) legacy)))
+    (is (nil? (.get encoded "ante")))
+    (is (nil? (.get encoded "bba"))))
+  (doseq [[amount big-blind? pot bb-stack] [["0.125" false 2.25 18.875] ["1" true 2.5 18]]]
+    (let [settings {:ante amount :big-blind-ante? big-blind?}
+          params (scenario/to-params (assoc settings :table-size "6" :stack-size "20") "")
+          shared (scenario/from-params params)
+          table (scenario/table-state shared)]
+      (is (= amount (.get params "ante")))
+      (is (= (when big-blind? "1") (.get params "bba")))
+      (is (= settings (select-keys shared [:ante :big-blind-ante?])))
+      (is (= pot (:pot table)))
+      (is (= bb-stack (get-in table [:stacks :BB]))))))

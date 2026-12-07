@@ -9,18 +9,17 @@
             [app.components.pokertable :refer [TableContainer]]
             [app.components.actionform :refer [ActionForm]]
             [app.components.tableform :refer [TableForm]]
-            [app.components.amountform :refer [AmountForm]]
+            [app.components.amountform :refer [AmountForm AnteForm]]
             [app.components.strategysummary :refer [StrategySummary]]
             [app.components.mixslider :refer [PaintControls]]
             [app.actions :as action-spec]
             [app.scenario :as scenario]
             [app.utils.strategy :refer [all-fold convert-ranges simplify-strat abbrv-strat encode-strategy]]
-            [app.utils.tablelogic :refer [seatnames]]
             ["react-router-dom" :as router]))
 
 (defnc ScenarioEditor [{:keys [params replace-params!]}]
   (let [[spot set-spot!] (hooks/use-state #(scenario/from-params params))
-        {:keys [strategy actions table-size stack-size collected-pot title]} spot
+        {:keys [strategy actions table-size stack-size collected-pot ante big-blind-ante? title]} spot
         [form-actions set-form-actions!] (hooks/use-state actions)
         [mix set-mix!] (hooks/use-state {:allin 25, :raise 25, :call 25, :fold 25})
         [height set-height!] (hooks/use-state 100)
@@ -46,9 +45,7 @@
          (d/input {:type "text" :aria-label "Scenario title" :placeholder "Scenario title..."
                    :value title :on-change #(set-spot! assoc :title (.. % -target -value))
                    :class-name (css :w-full :p-2 :text-2xl :font-bold :border :border-gray-300 :rounded-md :text-shadow-md [:focus :border-blue :outline-none])})
-         ($ TableContainer {:stack-size (scenario/stack-depth stack-size)
-                            :collected-pot (scenario/starting-pot collected-pot)
-                            :seats ((keyword table-size) seatnames) :actions actions}))
+         ($ TableContainer {:table (scenario/table-state spot)}))
         :chart ($ Paintchart {:strategy strategy :on-paint #(set-spot! assoc-in [:strategy %] brush)})
         :paint ($ PaintControls {:mix mix :set-mix set-mix! :height height :set-height set-height! :update brush})
         :buttons (<>
@@ -59,7 +56,11 @@
                       ($ AmountForm {:label "Stack Size" :value stack-size
                                      :on-change #(set-spot! assoc :stack-size %)})
                       ($ AmountForm {:label "Starting pot" :value collected-pot :placeholder "Preflop blinds"
-                                     :on-change #(set-spot! assoc :collected-pot %)}))
+                                     :on-change #(set-spot! assoc :collected-pot %)})
+                      ($ AnteForm {:value ante :big-blind-ante? big-blind-ante?
+                                   :disabled? (some? (scenario/starting-pot collected-pot))
+                                   :on-change #(set-spot! assoc :ante %)
+                                   :on-mode-change #(set-spot! assoc :big-blind-ante? %)}))
         :action-form ($ ActionForm {:actions form-actions :set-actions! set-form-actions!
                                     :on-submit #(set-spot! assoc :actions %)})
         :range-form ($ RangeForm {:on-submit #(set-spot! assoc :strategy (convert-ranges %))})

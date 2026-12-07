@@ -131,9 +131,14 @@ posts the blinds. Supplying a pot, including zero, starts a later street with
 empty bets and action left of the button. An invalid action returns the last
 valid position with an `:error`. See the README for the action notation.
 
+`app.scenario/table-state` parses the settings for both Create and Test. Preflop
+antes go directly into the pot and reduce each payer’s available stack. With
+individual antes, each seat pays its ante before its blind. With a big blind
+ante, the big blind posts the live blind first and pays the ante from what remains.
+
 All amounts use big blinds. Replay rounds decimal arithmetic to 15 significant
 digits so floating-point noise does not invalidate a minimum raise. When only
-one seat has chips behind, it acts only if it owes a call to an all-in blind.
+one seat has chips behind, it acts only if it faces an outstanding wager.
 The table labels show the full amounts. Each stack uses up to 256 chip images.
 
 ### Components (`app.components.*`)
