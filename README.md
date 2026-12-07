@@ -5,6 +5,7 @@ This is currently a range-memorization tool that I'm building for myself that mi
 
 ## Current Features
 * Strategy-painter with arbitary strategy mix across four actions (all-in/raise/call/fold) and height (height signifies how often that hand combo is in your extant range)
+  - In Create and Test, tap a hand to paint it or drag across several hands with one finger or the left mouse button. On a phone, start a swipe outside the editable grid to scroll the page.
   - Actions are canonical "color slots" — charts draw any number of them programmatically, and what each slot is called (e.g. relabeling Raise as 3-Bet) is a one-line change in `app.actions`
 * Poker table visualization for 2–10 seats with small and big blinds. The felt turns vertically in portrait windows and on narrow screens.
 * Responsive layouts for painting, testing, and reviewing results on phones, tablets, and desktops
