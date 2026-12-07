@@ -11,27 +11,18 @@
 (def action-colors {:allin :fuchsia :raise :red :call :green :fold :blue})
 
 (def bg-class
-  "Static shadow-css class painting an element with an action's theme
-  color. (css ...) is compile-time, so this enumerates the slots and
-  must mirror action-colors; extend both when a slot is appended."
   {:allin (css :bg-fuchsia)
    :raise (css :bg-red)
    :call  (css :bg-green)
    :fold  (css :bg-blue)})
 
-(def action-labels {:allin "All-In" :raise "Raise" :call "Call" :fold "Fold"})
-
 (def color
-  "Resolved rgb string for an action's theme color, for SVG fills and
-  ECharts options. Memoized: getComputedStyle is not free and the
-  palette doesn't change at runtime."
   (memoize (fn [action] (theme/color (action-colors action)))))
+
+(def action-labels {:allin "All-In" :raise "Raise" :call "Call" :fold "Fold"})
 
 (defn label [action]
   (action-labels action))
 
-(defn mix->segments
-  "Ordered seq of {:pct :color} segments for an action-mix map,
-  in canonical action order. Missing actions read as 0."
-  [mix]
+(defn mix->segments [mix]
   (map (fn [a] {:pct (get mix a 0) :color (color a)}) actions))

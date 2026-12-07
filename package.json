@@ -16,6 +16,7 @@
   },
   "scripts": {
     "dev": "shadow-cljs run repl/start",
+    "test": "clojure -M:test && node target/tests.js",
     "release": "./scripts/release.sh",
     "watch": "shadow-cljs watch app"
   }

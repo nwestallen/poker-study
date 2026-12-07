@@ -21,6 +21,9 @@
         :jvm-opts ["-Dcljs.storm.instrumentOnlyPrefixes=app"
                    "-Dcljs.storm.instrumentEnable=true"
                    "-Dflowstorm.startRecording=false"]}
+  :test {:extra-paths ["test"]
+         :main-opts ["-m" "cljs.main" "-t" "node" "-d" "target/test"
+                     "-o" "target/tests.js" "-c" "app.test-runner"]}
  :dev-storm {:replace-deps {thheller/shadow-cljs {:mvn/version "3.1.8"}
                             lilactown/helix {:mvn/version "0.1.11"}
                             com.thheller/shadow-css {:mvn/version "0.6.2"}

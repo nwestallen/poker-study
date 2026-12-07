@@ -27,8 +27,10 @@
            {}
            [(io/file "src" "main")]
            ["cljs" "cljc" "clj" "css"]
-           (fn [_]
+           (fn [changes]
              (try
+               (when (some #(= "app/breakpoints.cljc" (:name %)) changes)
+                 (require 'app.breakpoints :reload))
                (build/css-release)
                (catch Exception e
                  (prn [:css-failed e]))))))

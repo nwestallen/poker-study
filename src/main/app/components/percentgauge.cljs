@@ -31,6 +31,9 @@
                       :title {:fontSize 14}
                       :detail {:color "inherit" :formatter "{value}%" :fontSize 36}}
                      ]
+            :media [{:query {:maxWidth 160}
+                     :option {:series [{:radius "92%" :detail {:fontSize 24 :color "white"}}]}}
+                    {:option {:series [{:radius "75%" :detail {:fontSize 36 :color "inherit"}}]}}]
             }
    }
   ))
