@@ -37,6 +37,7 @@
         board (or (.get params "board") "")
         {:keys [cards]} (parse-board board)]
     (assoc spot
+           :at (some-> (.get params "at") parse-long)
            :actions (or (.get params "actions") (join-groups lines))
            :board (if cards (apply str cards) board))))
 
@@ -44,7 +45,7 @@
   (cond->> (groups actions)
     (not (str/blank? collected-pot)) (into [""])))
 
-(defn to-params [{:keys [strategy board actions] :as spot} encoded]
+(defn to-params [{:keys [strategy board actions at] :as spot} encoded]
   (let [params (scenario/to-params (dissoc spot :actions) encoded)
         lines (street-actions spot)]
     (when (= strategy all-fold) (.delete params "strategy"))
@@ -53,6 +54,7 @@
       (.set params "actions" actions)
       (doseq [[k v] (map vector action-params lines) :when (seq v)]
         (.set params k v)))
+    (when (some? at) (.set params "at" at))
     params))
 
 (defn- split-inline [actions board pot]
@@ -86,29 +88,49 @@
 (defn- replay-street [spot previous i actions]
   (let [line (if (zero? i) actions (str/replace-first actions #"^((?:[XCF]-)*)R(?=[\d.])" "$1B"))]
     (if previous
-      (table/next-street previous line)
-      (scenario/table-state (cond-> (assoc spot :actions line)
-                              (and (pos? i) (str/blank? (:collected-pot spot)))
-                              (assoc :collected-pot "0"))))))
+      (table/next-street-states previous line)
+      (scenario/table-states (cond-> (assoc spot :actions line)
+                               (and (pos? i) (str/blank? (:collected-pot spot)))
+                               (assoc :collected-pot "0"))))))
 
-(defn table-state [{:keys [board collected-pot] :as spot}]
+(defn timeline [{:keys [board collected-pot] :as spot}]
   (let [{:keys [cards error]} (parse-board board)
         lines (street-actions spot)
         start (if (str/blank? collected-pot) 0 1)
         end (max start (- (count cards) 2))
         dealt [[] (vec (take 3 cards)) (vec (take 1 (drop 3 cards))) (vec (drop 4 cards))]]
-    (loop [i start, table nil, rows []]
+    (loop [i start, table nil, rows [], states []]
       (if-let [problem (when table (table/street-error table))]
-        (assoc table :error problem :streets rows :cards (into [] (mapcat :cards) rows))
+        {:states states :streets rows :error problem}
         (let [actions (get lines i "")
               skip? (and (< i end) (str/blank? actions))
-              state (if skip? table (replay-street spot table i actions))
-              row {:street (streets i) :cards (dealt i) :history (if skip? [] (:history state))}
-              rows (conj rows row)]
+              street-states (if (and skip? (zero? i))
+                              [(assoc (scenario/table-state (assoc spot :actions "" :collected-pot "0"))
+                                      :active-seat nil)]
+                              (replay-street spot table i actions))
+              state (peek street-states)
+              visible (into (get (peek states) :cards []) (dealt i))
+              states (if (and (empty? states) (seq visible))
+                       [(assoc (first street-states) :cards [] :active-seat nil)]
+                       states)
+              row {:street (streets i) :cards (dealt i) :history (:history state) :at (count states)}
+              rows (conj rows row)
+              states (into states (map #(assoc % :cards visible)) street-states)]
           (if (< i end)
-            (recur (inc i) state rows)
-            (cond-> (assoc state :streets rows :cards cards)
-              error (assoc :error error)
-              (> (count lines) (count streets)) (assoc :error "Actions can’t extend past the river.")
-              (and (not error) (not (:error state)) (< end 3) (some seq (drop (inc end) lines)))
-              (assoc :error (str "Enter the " (name (streets (inc end))) " to continue.")))))))))
+            (recur (inc i) (if skip? table state) rows states)
+            {:states states :streets rows
+             :error (cond
+                      (> (count lines) (count streets)) "Actions can’t extend past the river."
+                      error error
+                      (:error state) (:error state)
+                      (some seq (drop (inc end) lines))
+                      (str "Enter the " (name (streets (inc end))) " to continue."))}))))))
+
+(defn table-state
+  ([spot] (table-state (timeline spot) (:at spot)))
+  ([{:keys [states streets error]} at]
+   (let [last-step (dec (count states))
+         at (max 0 (min last-step (or at last-step)))]
+     (cond-> (assoc (states at) :at at :last-step last-step :streets streets
+                    :last-actor (:active-seat (peek states)))
+       error (assoc :error error)))))

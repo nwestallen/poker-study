@@ -7,6 +7,7 @@
             ["react-dom/client" :as rdom]
             ["react-router-dom" :as router]
             [app.components.creator :refer [Creator]]
+            [app.components.postflop :refer [Postflop]]
             [app.components.rangetest :refer [RangeTest]]
             [app.components.navbar :refer [Navbar]]
             [app.utils.strategy :refer [all-fold keyed-strat six-strat strat-ranges]]
@@ -19,7 +20,7 @@
       ($ Navbar)
       ($ router/Routes
         ($ router/Route {:path "/create" :element ($ Creator {:answer (strat-ranges (get-in six-strat [:RFI :EP :OPEN]))})})
-        ($ router/Route {:path "/postflop" :element ($ Creator {:postflop? true})})
+        ($ router/Route {:path "/postflop" :element ($ Postflop)})
         ($ router/Route {:path "/" :element ($ RangeTest {:answer (strat-ranges (get-in six-strat [:RFI :EP :OPEN]))})})
         ))))
 

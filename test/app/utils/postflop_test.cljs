@@ -12,6 +12,65 @@
 (def river-spot
   "tablesize=6&depth=200&board=AsTh3s8c2c&preflop_actions=R2.5-F-F-F-F-C&flop_actions=X-R4.1-C&turn_actions=X-R24-C&river_actions=X")
 
+(def heads-up
+  "tablesize=2&preflop_actions=R3-C&board=AsTh3s8c2c&flop_actions=X-B2-C&turn_actions=X-X&river_actions=B5-F")
+
+(deftest navigate-a-hand
+  (let [hand (postflop/timeline (spot heads-up))
+        position #(postflop/table-state hand %)
+        flop ["As" "Th" "3s"]
+        turn (conj flop "8c")
+        river (conj turn "2c")]
+    (is (= [0 3 7 10] (mapv :at (:streets (position 5)))))
+    (is (= (position 12) (replay heads-up)))
+    (doseq [[at cards collected total actor]
+            [[0 [] 0 1.5 :SB] [1 [] 0 4 :BB] [2 [] 0 6 nil]
+             [3 flop 6 6 :BB] [4 flop 6 6 :SB] [5 flop 6 8 :BB] [6 flop 6 10 nil]
+             [7 turn 10 10 :BB] [8 turn 10 10 :SB] [9 turn 10 10 nil]
+             [10 river 10 10 :BB] [11 river 10 15 :SB] [12 river 10 15 nil]]]
+      (is (= [at 12 cards collected total actor]
+             ((juxt :at :last-step :cards :collected-pot :pot :active-seat) (position at)))))
+    (is (= {:SB 145 :BB 147} (:stacks (position 5))))
+    (is (= {:SB 2 :BB 2} (:bets (position 6))))
+    (is (= {:SB 0 :BB 0} (:bets (position 7))))
+    (is (= #{:SB} (:folds (position 12))))
+    (is (= #{} (:folds (position 11))))
+    (is (= (:streets (position 12)) (:streets (position 0))))))
+
+(deftest replay-links
+  (doseq [at [0 3 5 12]]
+    (let [hand (spot (str heads-up "&at=" at))
+          params (postflop/to-params hand "")]
+      (is (= (str at) (.get params "at")))
+      (is (= "AsTh3s8c2c" (.get params "board")))
+      (is (= "B5-F" (.get params "river_actions")))
+      (is (= at (:at (postflop/table-state (postflop/from-params params)))))))
+  (is (nil? (.get (postflop/to-params (spot heads-up) "") "at")))
+  (doseq [[value expected] [["-3" 0] ["100" 12] ["2.1" 12] ["bad" 12] ["" 12]]]
+    (is (= expected (:at (replay (str heads-up "&at=" value)))))))
+
+(deftest replay-boundaries
+  (testing "All-in runouts still have three separate deals"
+    (let [hand (postflop/timeline (spot "tablesize=2&depth=3&preflop_actions=AI-C&board=AsTh3s8c2c"))]
+      (is (= [0 0 0 3 4 5] (mapv (comp count :cards) (:states hand))))
+      (is (= [0 0 0 6 6 6] (mapv :collected-pot (:states hand))))))
+  (testing "An explicit pot has an opening position before the flop"
+    (let [hand (postflop/timeline (spot "tablesize=2&pot=7.5&board=AsTh3s&flop_actions=X-R2"))]
+      (is (= [0 3 3 3] (mapv (comp count :cards) (:states hand))))
+      (is (= [7.5 7.5 7.5 9.5] (mapv :pot (:states hand))))
+      (is (= [nil :BB :SB :BB] (mapv :active-seat (:states hand))))))
+  (testing "No blinds are invented for a board without betting history"
+    (let [states (:states (postflop/timeline (spot "board=AsTh3s8c2c")))]
+      (is (= [0 3 4 5] (mapv (comp count :cards) states)))
+      (is (nil? (:active-seat (first states))))
+      (is (every? zero? (map :pot states)))))
+  (testing "Only the valid prefix is navigable"
+    (let [table (replay "tablesize=2&preflop_actions=R3-C&board=AsTh3s8c&flop_actions=X-B2-X&at=9")]
+      (is (= [5 5 :BB] ((juxt :at :last-step :active-seat) table)))
+      (is (string? (:error table)))
+      (is (= [:preflop :flop] (mapv :street (:streets table))))))
+  (is (= [0 0] ((juxt :at :last-step) (replay "tablesize=6&at=4")))))
+
 (deftest board-input
   (doseq [[text cards] [["" []] ["asTh3S" ["As" "Th" "3s"]]
                         ["AS 10h, 3s 8C" ["As" "Th" "3s" "8c"]]

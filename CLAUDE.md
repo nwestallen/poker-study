@@ -77,7 +77,11 @@ the command line; the browser must be open at :8080 to evaluate CLJS expressions
 Three pages, routed by react-router-dom in `app.core`:
 - `/` → `RangeTest` (`components/rangetest.cljs`) — quiz yourself against an answer.
 - `/create` → `Creator` (`components/creator.cljs`) — paint and share a strategy.
-- `/postflop` → `Creator` with `:postflop?` — build and share a hand across streets.
+- `/postflop` → `Postflop` (`components/postflop.cljs`) — build and replay a hand across streets.
+
+Create and Postflop own their editor state, URL updates and sharing independently.
+They reuse the same layout, table, settings and range components. Board input
+and the replay cursor belong to the Postflop page.
 
 Test and Create pass React Router's search params to `app.utils.scenario`. Creator edits
 the full-precision scenario in React state and publishes its share params with a
@@ -93,6 +97,13 @@ the actions in the brush. Clear restores the fold guess at that same weight.
 parameters. The editor accepts action codes separated by street with slashes
 or inline deals. Postflop links reopen the editor and omit the
 default all-fold grid. The shared range editor still works in 169 hand classes.
+
+Postflop memoizes a vector of table states for the submitted hand. The optional
+`at` parameter indexes that vector. Zero is the opening position. Each accepted
+action and each board deal adds one position, including deals with no betting.
+Missing or malformed indices select the end and integers are clamped to the
+valid range. Seeking keeps all actions and board cards in the URL. Submitting
+the action and board form returns to the end.
 
 ### The strategy data model (`app.utils.strategy`)
 
@@ -138,10 +149,13 @@ posts the blinds. Supplying a pot, including zero, starts a later street with
 empty bets and action left of the button. An invalid action returns the last
 valid position with an `:error`. See the README for the action notation.
 
-The table's read-only `ActionHistory` uses the replay's `:history` vector. Each
+The table's `ActionHistory` uses the replay's `:history` vector. Each
 accepted action records the seat, action and total street bet at that point,
 before any unmatched chips are returned. A call with nothing to match is a check.
-The view appends the active seat when betting is still open.
+The view appends the active seat when betting is still open. In Postflop the
+full street rows stay visible while seeking. A street heading selects its
+opening state and a tile selects the state after its action. The pending seat
+tile appears only at the end. Test and Create keep their read-only histories.
 
 The center chip stack and its label show only `:collected-pot`, which includes
 paid antes and bets from earlier streets. Current wagers stay at the seats.

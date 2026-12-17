@@ -91,7 +91,8 @@
          )))
   )
 
-(defnc PokerTable [{:keys [seats cards active-seat button-seat collected-pot bets stacks folds history streets]}]
+(defnc PokerTable [{:keys [seats cards active-seat button-seat collected-pot bets stacks folds
+                           history streets at last-step last-actor on-seek]}]
   (let [host (hooks/use-ref nil)
         [portrait? set-portrait!] (hooks/use-state false)]
     (hooks/use-layout-effect
@@ -112,13 +113,14 @@
           (.removeEventListener desktop "change" measure))))
     (d/div {:ref host :class-name (css :w-full :border :border-charcoal :rounded-xl :shadow-md
                                       ["@media (aspect-ratio < 1)" :mx-auto {:max-width "28rem"}])}
-      ($ ActionHistory {:history history :streets streets :active-seat active-seat})
+      ($ ActionHistory {:history history :streets streets :active-seat active-seat
+                        :at at :last-step last-step :last-actor last-actor :on-seek on-seek})
       ($ (if portrait? PortraitPokerTable LandscapePokerTable)
          {:seats seats :cards cards :active-seat active-seat :button-seat button-seat
           :collected-pot collected-pot :bets bets :stacks stacks :folds folds}))))
 
-(defnc TableContainer [{:keys [table]}]
+(defnc TableContainer [{:keys [table on-seek]}]
   (d/div
-    ($ PokerTable {& table})
+    ($ PokerTable {:on-seek on-seek & table})
     (when-let [error (:error table)]
       (d/p {:role "alert" :class-name (css :mt-2 :text-maroon)} error))))
