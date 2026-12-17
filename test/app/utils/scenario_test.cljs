@@ -29,6 +29,34 @@
       (is (= expected (:strategy restored)))
       (is (= spot (select-keys restored (keys spot)))))))
 
+(deftest share-individual-stacks
+  (let [spot (scenario/from-params (js/URLSearchParams. "tablesize=6&depth=80"))
+        edited (assoc spot :stack-overrides {:BTN 14.5 :SB 80 :BB 51.25})
+        params (scenario/to-params edited nil)
+        shared (scenario/from-params params)]
+    (is (= "tablesize=6&depth=80&BTN=14.5&BB=51.25" (str params)))
+    (is (= {:LJ 80 :HJ 80 :CO 80 :BTN 14.5 :SB 80 :BB 51.25}
+           (scenario/starting-stacks shared)))
+    (is (= {:LJ 80 :HJ 80 :CO 80 :BTN 14.5 :SB 79.5 :BB 50.25}
+           (:stacks (scenario/table-state shared))))
+    (is (= spot (scenario/from-params
+                 (scenario/to-params (assoc shared :stack-overrides {:BTN 80 :BB 80}) nil))))))
+
+(deftest resize-with-individual-stacks
+  (let [resize (fn [spot size]
+                 (scenario/from-params (scenario/to-params (assoc spot :table-size size) nil)))
+        full (scenario/from-params (js/URLSearchParams. "tablesize=10&UTG3=75&LJ=42&BB=27"))
+        six (-> full (resize "") (resize "6"))]
+    (is (= {:LJ 42 :HJ 150 :CO 150 :BTN 150 :SB 150 :BB 27} (scenario/starting-stacks six)))
+    (is (= full (resize six "10")))))
+
+(deftest reject-invalid-stacks
+  (doseq [value [nil "" "-1" "0" "NaN" "Infinity" "1e999" "10BB" "5f" "1.2.3"]]
+    (is (nil? (scenario/parse-stack value))))
+  (let [spot (scenario/from-params (js/URLSearchParams. "tablesize=3&depth=0&SB=-2&BB=bad&BTN=.5"))]
+    (is (= {:BTN 0.5 :SB 150 :BB 150} (scenario/starting-stacks spot)))
+    (is (= "tablesize=3&depth=150&BTN=0.5" (str (scenario/to-params spot nil))))))
+
 (deftest sharing-ante-settings
   (let [legacy (scenario/from-params (js/URLSearchParams.))
         encoded (scenario/to-params legacy "")]

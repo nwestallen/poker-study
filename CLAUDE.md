@@ -150,7 +150,8 @@ layout depends on the canonical hand ordering baked into `all-fold`/`blank-strat
 ### Table logic (`app.utils.tablelogic`)
 
 `derive-table-state` replays a single betting street from the ordered seats,
-uniform starting stack and action string. It returns the stacks, current bets,
+a shared starting depth or a map of starting stacks by seat, and an action
+string. It returns the stacks, current bets,
 folded seats, next actor, dealer seat and total pot. Omitting the collected pot
 posts the blinds. Supplying a pot, including zero, starts a later street with
 empty bets and action left of the button. An invalid action returns the last
@@ -170,13 +171,21 @@ The replay's `:pot` includes those wagers and carries forward on `next-street`
 with the remaining stacks and folds.
 Each street row holds just its newly dealt cards and accepted actions. Blank
 earlier streets add no actions or chips. A board without preflop history starts
-with the supplied pot or zero. An explicit starting pot makes the first action
-group the flop. A partially played street must close before the next deal.
+with zero in the pot. Older links with an explicit `pot` still start on the
+flop with that amount. A partially played street must close before the next deal.
 
-`app.utils.scenario` parses table settings for Editor and Test. Preflop
-antes go directly into the pot and reduce each payer’s available stack. With
+`app.utils.scenario` parses table settings for Editor and Test. The `depth`
+parameter defaults to 150 BB. Uppercase position parameters such as `BTN` and
+`BB` override it for individual seats. Links omit overrides equal to the
+default and retain overrides across changes in table size. Editor opens the
+seat’s starting amount before blinds, antes and actions. The table displays
+the chips remaining at the selected step. Test seats are read-only.
+
+Preflop antes go directly into the pot and reduce each payer’s available stack. With
 individual antes, each seat pays its ante before its blind. With a big blind
 ante, the big blind posts the live blind first and pays the ante from what remains.
+When the big blind posts short, the preflop call is still one big blind while
+two or more seats can bet.
 
 All amounts use big blinds. Replay rounds decimal arithmetic to 15 significant
 digits so floating-point noise does not invalidate a minimum raise. When only
@@ -198,8 +207,17 @@ for presets. Test preserves each hand’s original weight when painting.
 Both panels use `ActionInputs` and `MixSlider`. The slider adjusts cumulative
 boundaries between actions in `app.utils.strategy/actions` order.
 
-`PokerTable` spaces a variable number of seats around the felt. Both
-orientations use `Bet` and `BoardAndPot` from `app.components.felt`.
+`Scenario` projects the replay into action history, board and seat elements.
+It binds the position to each stack callback. A `PokerSeat` receives its own
+values and reports the new amount. `EditableStack` owns the draft and focus,
+and `SeatIcon` owns the SVG and its hover styling. Both `PokerTable` layouts
+position the same player, bet and board elements.
+
+Pass values and setters directly to controls. Use a callback when an event
+needs translation. Keep layout styles on wrappers or pass them as
+`:class-name` to a child. Keep selectors for internal markup in the component
+that renders it. The range chart uses the hand cell’s `data-hand` attribute
+for pointer hit testing.
 
 ## Source layout
 

@@ -2,17 +2,14 @@
   (:require [helix.core :refer [defnc $]]
             [helix.dom :as d]
             [shadow.css :refer [css]]
-            [app.components.pokerseat :refer [PokerSeat]]
-            [app.components.felt :as felt :refer [Bet BoardAndPot Felt]]
-            [app.styles.theme :as theme]))
+            [app.components.felt :as felt :refer [Felt]]))
 
-(defnc PortraitSeat [{:keys [active title folded stack dealer]}]
-  (d/div {:class-name (css :absolute
-                           {:transform "translate(-50%, -50%)"
-                            :left "calc(50% + var(--rail-x) * var(--felt-length) + var(--normal-x) * var(--seat-offset))"
-                            :top "calc(50% + var(--rail-y) * var(--felt-length) + var(--normal-y) * var(--seat-offset))"
-                            :width "16%"})}
-    ($ PokerSeat {:active active :title title :fold folded :stack stack :dealer dealer})))
+(def ^:private seat-style
+  (css :absolute [:focus-within {:z-index 1}]
+       {:transform "translate(-50%, -50%)"
+        :left "calc(50% + var(--rail-x) * var(--felt-length) + var(--normal-x) * var(--seat-offset))"
+        :top "calc(50% + var(--rail-y) * var(--felt-length) + var(--normal-y) * var(--seat-offset))"
+        :width "16%"}))
 
 (defn- seat-position [i n]
   (let [radius (/ (- felt/table-height felt/rail-width) 2)
@@ -33,7 +30,7 @@
      :--normal-y normal-x
      :--bet-y (if (> phase 0.5) (min -0.105 bet-y) (max 0.105 bet-y))}))
 
-(defnc PortraitPokerTable [{:keys [seats cards active-seat button-seat collected-pot bets stacks folds]}]
+(defnc PortraitPokerTable [{:keys [seats board]}]
   (let [n (count seats)]
     (d/div {:class-name (css :w-full {:container "poker-table / inline-size"})}
       (d/div {:class-name (css :relative
@@ -42,20 +39,16 @@
         ($ Felt {:class-name (css :absolute
                                  {:left "50%" :top "50%" :width "var(--felt-length)"
                                   :transform "translate(-50%, -50%) rotate(90deg)"
-                                  :filter "drop-shadow(1px 2px 2px rgb(0 0 0 / 22%))"})
-                 :width felt/table-width :height felt/table-height
-                 :fill (theme/color :green) :border (theme/color :charcoal) :border-width felt/rail-width})
-        ($ BoardAndPot {:cards cards :collected-pot collected-pot})
+                                  :filter "drop-shadow(1px 2px 2px rgb(0 0 0 / 22%))"})})
+        board
         (map-indexed
-          (fn [i seat]
-            (d/div {:key (name seat) :style (seat-position i n)}
-              ($ PortraitSeat {:title (name seat) :active (= active-seat seat)
-                            :stack (get stacks seat) :folded (contains? folds seat)
-                            :dealer (= seat button-seat)})
-              (when (pos? (get bets seat))
+          (fn [i {:keys [id player bet]}]
+            (d/div {:key id :style (seat-position i n)}
+              (d/div {:class-name seat-style} player)
+              (when bet
                 (d/div {:class-name (css :absolute
                                          {:transform "translate(-50%, -50%)"
                                           :left "calc(50% + var(--rail-x) * var(--felt-length) * 0.57)"
                                           :top "calc(50% + var(--bet-y) * var(--felt-length))"})}
-                  ($ Bet {:amount (get bets seat)})))))
+                  bet))))
           seats)))))

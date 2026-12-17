@@ -4,10 +4,8 @@
             [helix.dom :as d]
             [shadow.css :refer [css]]
             [app.styles.breakpoints :as breakpoints]
-            [app.components.felt :as felt :refer [Bet BoardAndPot Felt]]
-            [app.components.portraitpokertable :refer [PortraitPokerTable]]
-            [app.components.pokerseat :refer [PokerSeat]]
-            [app.styles.theme :as theme]))
+            [app.components.felt :as felt :refer [Felt]]
+            [app.components.portraitpokertable :refer [PortraitPokerTable]]))
 
 (def ^:private ring-cx (/ felt/table-width 2))
 (def ^:private ring-cy (/ felt/table-height 2))
@@ -65,32 +63,24 @@
   [(+ ring-cx (* bet-k (- x ring-cx)))
    (-> (+ ring-cy (* bet-k (- y ring-cy))) (max 70) (min 228))])
 
-(defnc LandscapePokerTable [{:keys [seats cards active-seat button-seat collected-pot bets stacks folds]}]
-  (let [n (count seats)]
+(defnc LandscapePokerTable [{:keys [seats board]}]
+  (let [n (count seats)
+        positions (map-indexed #(assoc %2 :point (seat-point %1 n)) seats)]
     (d/div {:class-name (css :relative :w-full :p-7)}
-     (d/div {:class-name (css :relative :w-full {:container "poker-table / inline-size"} :flex :text-shadow-sm)}
-         ($ Felt {:fill (theme/color :green) :border (theme/color :charcoal)
-                  :border-width felt/rail-width :width felt/table-width :height felt/table-height})
-         (map-indexed
-           (fn [i s]
-             (d/div {:key (str "seat-" s)
-                     :class-name (css {:width "9%"} {:height "16%"} :absolute {:transform "translate(-50%,-50%)"})
-                     :style (->pct (seat-point i n))}
-                    ($ PokerSeat {:title (name s) :active (= active-seat s) :dealer (= s button-seat)
-                                  :stack (get stacks s) :fold (contains? folds s)})))
-           seats)
-         ($ BoardAndPot {:cards cards :collected-pot collected-pot})
-         (map-indexed
-           (fn [i s]
-             (d/div {:key (str "bet-" s)
-                     :class-name (css :absolute {:transform "translate(-50%,-50%)"})
-                     :style (->pct (bet-point (seat-point i n)))}
-                    ($ Bet {:amount (get bets s)})))
-           seats)
-         )))
-  )
+      (d/div {:class-name (css :relative :w-full {:container "poker-table / inline-size"} :flex :text-shadow-sm)}
+        ($ Felt)
+        (for [{:keys [id point player]} positions]
+          (d/div {:key id :style (->pct point)
+                  :class-name (css :absolute {:width "9%" :height "16%" :transform "translate(-50%,-50%)"}
+                                   [:focus-within {:z-index 1}])}
+            player))
+        board
+        (for [{:keys [id point bet]} positions :when bet]
+          (d/div {:key id :style (->pct (bet-point point))
+                  :class-name (css :absolute {:transform "translate(-50%,-50%)"})}
+            bet))))))
 
-(defnc PokerTable [{:keys [table]}]
+(defnc PokerTable [{:keys [seats board]}]
   (let [host (hooks/use-ref nil)
         [portrait? set-portrait!] (hooks/use-state false)]
     (hooks/use-layout-effect
@@ -110,4 +100,4 @@
           (.disconnect observer)
           (.removeEventListener desktop "change" measure))))
     (d/div {:ref host :class-name (css :w-full)}
-      ($ (if portrait? PortraitPokerTable LandscapePokerTable) {& table}))))
+      ($ (if portrait? PortraitPokerTable LandscapePokerTable) {:seats seats :board board}))))

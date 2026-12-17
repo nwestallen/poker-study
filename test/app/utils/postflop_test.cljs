@@ -62,6 +62,8 @@
 
 (deftest export-every-position
   (doseq [query [heads-up river-spot
+                 (str heads-up "&SB=18.25&BB=50&ante=0.125")
+                 "tablesize=3&BTN=24&SB=16&BB=4&preflop_actions=R4-C-C&board=AsTh3s8c2c&flop_actions=X-AI-C"
                  "tablesize=2&depth=3&preflop_actions=RAI-C&board=AsTh3s8c2c"
                  "tablesize=2&preflop_actions=R3-C&board=AsTh3s8c&turn_actions=B2-C"
                  "tablesize=3&actions=F+R2.5+C&ante=0.1"
@@ -75,6 +77,21 @@
               table (postflop/table-state restored)]
           (is (= state (select-keys table (keys state))))
           (is (= [nil at (:active-seat state)] ((juxt :error :last-step :last-actor) table))))))))
+
+(deftest edit-starting-stacks-during-replay
+  (let [original (spot (str heads-up "&at=5"))
+        edit (fn [depth]
+               (let [params (postflop/to-params (assoc-in original [:stack-overrides :SB] depth) nil)]
+                 (postflop/from-params params)))
+        updated (edit 25.5)
+        short (edit 4)]
+    (is (= original (assoc updated :stack-overrides {})))
+    (is (= {:SB 20.5 :BB 147} (:stacks (postflop/table-state updated))))
+    (is (= {:SB 25 :BB 149} (:stacks (postflop/table-state (assoc updated :at 0)))))
+    (is (= [4 4 :SB] ((juxt :at :last-step :active-seat) (postflop/table-state short))))
+    (is (re-find #"exceeds the stack" (:error (postflop/table-state short))))
+    (is (= (:actions original) (:actions short)))
+    (is (= (:board original) (:board short)))))
 
 (deftest export-boundaries
   (doseq [[query expected]

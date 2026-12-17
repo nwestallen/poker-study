@@ -4,21 +4,26 @@
             [helix.dom :as d]
             ["react-router-dom" :as router]
             [shadow.css :refer [css]]
-            [app.components.handreplayer :refer [HandReplayer use-table]]
+            [app.components.handreplayer :refer [HandReplayer]]
             [app.components.strategyeditor :refer [StrategyEditor]]
-            [app.components.studylayout :refer [StudyLayout]]
+            [app.components.studylayout :refer [StudyLayout strategy-layout]]
             [app.styles.forms :as form]
             [app.utils.postflop :as postflop]
+            [app.utils.scenario :as scenario]
             [app.utils.strategy :refer [encode-strategy]]))
 
-(defnc CopyTestURL [{:keys [test-url]}]
+(defn- use-table [spot]
+  (let [{:keys [actions board table-size stack-size stack-overrides collected-pot ante big-blind-ante? at]} spot
+        settings (into [actions board table-size stack-size collected-pot ante big-blind-ante?]
+                       (map stack-overrides scenario/positions))
+        hand (hooks/use-memo settings (postflop/timeline spot))]
+    (hooks/use-memo [hand at] (postflop/table-state hand at))))
+
+(defnc CopyTestURL [{:keys [on-copy]}]
   (let [[message set-message!] (hooks/use-state nil)
-        copy (fn []
-               (if-let [clipboard js/navigator.clipboard]
-                 (-> (.writeText clipboard (test-url))
-                     (.then #(set-message! "Copied"))
-                     (.catch #(set-message! "Copy failed")))
-                 (set-message! "Copy failed")))]
+        copy #(-> (on-copy)
+                  (.then (fn [] (set-message! "Copied")))
+                  (.catch (fn [] (set-message! "Copy failed"))))]
     (hooks/use-effect
      [message]
      (when message
@@ -36,9 +41,12 @@
         spot (hooks/use-memo [params] (postflop/from-params params))
         table (use-table spot)
         encoded (.get params "strategy")
-        test-url (fn []
-                   (let [decision (postflop/through-position spot table)]
-                     (str js/window.location.origin "/?" (postflop/to-params decision encoded))))
+        copy-test-url! (fn []
+                         (if-let [clipboard js/navigator.clipboard]
+                           (let [decision (postflop/through-position spot table)
+                                 url (str js/window.location.origin "/?" (postflop/to-params decision encoded))]
+                             (.writeText clipboard url))
+                           (js/Promise.reject)))
         update-spot! (fn [changes]
                        (let [answer (if-let [strategy (:strategy changes)] (encode-strategy strategy) encoded)
                              updated (postflop/to-params (merge spot changes) answer)]
@@ -60,6 +68,7 @@
                     :value (:title spot) :on-change #(update-spot! {:title (.. % -target -value)})
                     :class-name (css :min-w-0 :w-full :p-2 :text-2xl :font-bold :border :border-gray-300
                                      :rounded-md :text-shadow-md [:focus :border-blue :outline-none])})
-          ($ CopyTestURL {:test-url test-url}))
+          ($ CopyTestURL {:on-copy copy-test-url!}))
         ($ HandReplayer {:spot (dissoc spot :title :strategy) :table table :on-change update-spot!}))
-      ($ StrategyEditor {:strategy (:strategy spot) :on-change #(update-spot! {:strategy %})}))))
+      ($ StrategyEditor {:class-name strategy-layout :strategy (:strategy spot)
+                         :on-change #(update-spot! {:strategy %})}))))

@@ -7,7 +7,6 @@
             [app.components.mixslider :refer [ActionInputs MixSlider PercentInput]]
             [app.components.rangeform :refer [RangeForm]]
             [app.components.strategy :refer [Strategy]]
-            [app.components.studylayout :refer [strategy-layout]]
             [app.styles.forms :as form]
             [app.utils.strategy :refer [all-fold brush-mix convert-ranges simplify-strat]]))
 
@@ -66,12 +65,12 @@
           ($ ActionInputs {:mix mix :on-change change-mix!})))
       ($ HeightSlider {:height height :on-change #(on-change (assoc value :height %))}))))
 
-(defnc StrategyEditor [{:keys [strategy on-change]}]
+(defnc StrategyEditor [{:keys [strategy on-change class-name]}]
   (let [[brush set-brush!] (hooks/use-state {:mix {:allin 25 :raise 25 :call 25 :fold 25} :height 100})
         paint! (fn [hands]
                  (let [mix (brush-mix brush)]
                    (on-change (merge strategy (zipmap hands (repeat mix))))))]
-    (d/section {:aria-label "Strategy editor" :class-name strategy-layout}
+    (d/section {:aria-label "Strategy editor" :class-name class-name}
       ($ Strategy {:strategy strategy :on-paint paint!})
       (d/div {:class-name (css :flex :flex-col :min-w-0 :gap-3)}
         ($ EditorBrush {:value brush :on-change set-brush!})

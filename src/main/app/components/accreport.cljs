@@ -16,7 +16,7 @@
 
 (def ^:private compact-label (css [:desktop :hidden]))
 
-(defnc AccReport [{:keys [guess answer on-close set-strategy!]}]
+(defnc AccReport [{:keys [guess set-guess! answer on-close]}]
   (let [dialog (hooks/use-ref nil)
         [selected set-selected!] (hooks/use-state nil)
         [hovered set-hovered!] (hooks/use-state nil)
@@ -98,7 +98,7 @@
                 (if (seq hands) (d/span (abbrv-range hands)) (d/span {:class-name compact-label} "None"))))
             (d/button {:class-name (str report-button " " (css :justify-self-start {:grid-column "1 / -1"}
                                                          [:desktop :m-3 :p-2]))
-                       :on-click #(do (set-selected! nil) (set-strategy! answer))} "Match Answer")))
+                       :on-click #(do (set-selected! nil) (set-guess! answer))} "Match Answer")))
         (for [[title strategy area] [["Your range" guess (css {:grid-area "guess" :order 1})]
                                      ["Answer" answer (css {:grid-area "answer" :order 3})]]]
           (d/section {:key title :aria-label title :class-name (str area " " (css [:desktop :m-2 {:width "50%" :height "50%"}]))}

@@ -8,7 +8,6 @@
             [app.components.mixbuttons :refer [MixButtons]]
             [app.components.mixslider :refer [ActionInputs MixSlider]]
             [app.components.strategy :refer [Strategy]]
-            [app.components.studylayout :refer [strategy-layout]]
             [app.styles.forms :as form]
             [app.utils.strategy :refer [keep-heights paint-quiz-hand]]))
 
@@ -29,14 +28,14 @@
        ($ ActionInputs {:mix mix :on-change on-change})))
    ($ MixButtons {:set-mix! on-change})))
 
-(defnc StrategyTest [{:keys [answer]}]
+(defnc StrategyTest [{:keys [answer class-name]}]
   (let [[guess set-guess!] (hooks/use-state #(keep-heights answer))
         [show-results? set-show-results!] (hooks/use-state false)
         [mix set-mix!] (hooks/use-state {:allin 25 :raise 25 :call 25 :fold 25})
         paint! (fn [hands]
                  (set-guess! (fn [current]
                                (reduce #(paint-quiz-hand %1 answer %2 mix) current hands))))]
-    (d/section {:aria-label "Strategy test" :class-name strategy-layout}
+    (d/section {:aria-label "Strategy test" :class-name class-name}
       ($ Strategy {:strategy guess :on-paint paint!})
       (d/div {:class-name (css :flex :flex-col :min-w-0 [:narrow :gap-3])}
         ($ TestBrush {:mix mix :on-change set-mix!})
@@ -44,5 +43,5 @@
           (d/button {:type "button" :class-name form/button :on-click #(set-show-results! true)} "Submit")
           (d/button {:type "button" :class-name form/button :on-click #(set-guess! (keep-heights answer))} "Clear")))
       (when show-results?
-        ($ AccReport {:guess guess :answer answer :on-close #(set-show-results! false)
-                      :set-strategy! set-guess!})))))
+        ($ AccReport {:guess guess :set-guess! set-guess! :answer answer
+                      :on-close #(set-show-results! false)})))))

@@ -6,16 +6,15 @@
             [app.styles.forms :as form]
             [app.utils.postflop :as postflop]))
 
-(defnc HandHistoryForm [{:keys [spot on-submit]}]
+(defnc HandHistoryForm [{:keys [actions board pot on-submit]}]
   (let [[action-draft set-actions!] (hooks/use-state nil)
         [board-draft set-board!] (hooks/use-state nil)
-        actions (or action-draft (postflop/action-text spot))
-        board (or board-draft (:board spot))
+        action-text (or action-draft actions)
+        board-text (or board-draft board)
         [error set-error!] (hooks/use-state nil)
-        pot (:collected-pot spot)
         submit (fn [event]
                  (.preventDefault event)
-                 (let [hand (postflop/parse-input actions board pot)]
+                 (let [hand (postflop/parse-input action-text board-text pot)]
                    (set-error! (:error hand))
                    (when-not (:error hand)
                      (set-actions! nil)
@@ -25,12 +24,12 @@
              :on-submit submit}
       (d/label {:class-name form/field}
         (d/span {:class-name (css :font-bold)} "Action Sequence Input")
-        (d/input {:type "text" :class-name form/input :value actions :auto-complete "off"
+        (d/input {:type "text" :class-name form/input :value action-text :auto-complete "off"
                   :auto-capitalize "off" :spell-check false
                   :on-change #(do (set-error! nil) (set-actions! (.. % -target -value)))}))
       (d/label {:class-name form/field}
         (d/span {:class-name (css :font-bold)} "Board Input")
-        (d/input {:type "text" :class-name form/input :value board :auto-complete "off"
+        (d/input {:type "text" :class-name form/input :value board-text :auto-complete "off"
                   :auto-capitalize "off" :spell-check false
                   :on-change #(do (set-error! nil) (set-board! (.. % -target -value)))}))
       (when error

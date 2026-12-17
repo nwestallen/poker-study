@@ -6,7 +6,7 @@
             [shadow.css :refer [css]]
             [app.components.scenario :refer [Scenario]]
             [app.components.strategytest :refer [StrategyTest]]
-            [app.components.studylayout :refer [StudyLayout]]
+            [app.components.studylayout :refer [StudyLayout strategy-layout]]
             [app.utils.postflop :as postflop]))
 
 (defn- test-table [spot]
@@ -20,9 +20,7 @@
         query (.-search location)
         spot (hooks/use-memo [query] (postflop/from-params (js/URLSearchParams. query)))
         table (hooks/use-memo [spot] (test-table spot))]
-    ($ StudyLayout
-      (d/header
-        (d/h2 {:class-name (css :font-bold :text-2xl :text-shadow-md {:overflow-wrap "anywhere"})}
-          (or (not-empty (:title spot)) "Range Test")))
+    ($ StudyLayout {:header (d/h2 {:class-name (css :font-bold :text-2xl :text-shadow-md {:overflow-wrap "anywhere"})}
+                              (or (not-empty (:title spot)) "Range Test"))}
       ($ Scenario {:table table})
-      ($ StrategyTest {:key (.-key location) :answer (:strategy spot)}))))
+      ($ StrategyTest {:key (.-key location) :class-name strategy-layout :answer (:strategy spot)}))))

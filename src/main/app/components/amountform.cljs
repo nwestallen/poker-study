@@ -5,16 +5,6 @@
             [shadow.css :refer [css]]
             [app.styles.forms :as form]))
 
-(defnc AmountForm [{:keys [label value placeholder on-change disabled? children]}]
-  (d/form {:class-name form/panel :on-submit #(.preventDefault %)}
-          (d/label {:class-name form/field}
-                   (d/span {:class-name (css :font-bold)} label)
-                   (d/input {:type "number" :min 0 :step "any" :placeholder placeholder
-                             :class-name form/input
-                             :disabled disabled? :value value
-                             :on-change #(on-change (.. % -target -value))}))
-          children))
-
 (defnc AnteForm [{:keys [value big-blind-ante? disabled? on-change on-mode-change]}]
   (let [id (useId)]
     (d/form {:class-name (css :flex :flex-col :justify-between :gap-2 :min-w-0 :w-full

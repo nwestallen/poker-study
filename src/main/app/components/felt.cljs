@@ -3,21 +3,22 @@
             [helix.dom :as d]
             [shadow.css :refer [css]]
             [app.components.cards :refer [card-img]]
+            [app.styles.theme :as theme]
             [app.utils.tablelogic :refer [stack-chips]]))
 
 (def table-width 700)
 (def table-height 300)
 (def rail-width 10)
 
-(defnc Felt [{:keys [fill border border-width width height class-name]}]
-  (let [inset (/ border-width 2)
-        diameter (- height border-width)]
-    (d/svg {:width "100%" :viewBox (str "0 0 " width " " height)
+(defnc Felt [{:keys [class-name]}]
+  (let [inset (/ rail-width 2)
+        diameter (- table-height rail-width)]
+    (d/svg {:width "100%" :viewBox (str "0 0 " table-width " " table-height)
             :fill "none" :aria-hidden true
             :class-name (or class-name (css {:padding "7%" :filter "drop-shadow(2px 2px 2px rgba(0,0,0,0.2))"}))}
-      (d/rect {:x inset :y inset :width (- width border-width) :height diameter
-               :rx (/ diameter 2) :ry (/ diameter 2) :stroke-width border-width
-               :fill fill :stroke border}))))
+      (d/rect {:x inset :y inset :width (- table-width rail-width) :height diameter
+               :rx (/ diameter 2) :ry (/ diameter 2) :stroke-width rail-width
+               :fill (theme/color :green) :stroke (theme/color :charcoal)}))))
 
 (defnc Bet [{:keys [amount pot]}]
   (when (pos? amount)
@@ -44,9 +45,8 @@
                             :gap "clamp(0.5rem, 2.4cqw, 0.7rem)"})}
     (when (seq cards)
       (d/div {:role "group" :aria-label "Board"
-              :class-name (css :flex :justify-center :w-full
-                               ["& > div" {:width "20%"}]
-                               ["& > div > div" {:margin "0.35cqw"}])}
+              :class-name (css :flex :justify-center :w-full)}
         (for [card cards]
-          (d/div {:key card} (card-img card)))))
+          (d/div {:key card :class-name (css {:width "20%" :padding "0.35cqw"})}
+            (card-img card)))))
     ($ Bet {:amount collected-pot :pot true})))

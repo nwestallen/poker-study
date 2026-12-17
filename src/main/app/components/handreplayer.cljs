@@ -1,20 +1,13 @@
 (ns app.components.handreplayer
   (:require [helix.core :refer [defnc $]]
-            [helix.hooks :as hooks]
             [helix.dom :as d]
             [shadow.css :refer [css]]
             [app.components.scenario :refer [Scenario]]
             [app.components.tableform :refer [TableForm]]
-            [app.components.amountform :refer [AmountForm AnteForm]]
+            [app.components.amountform :refer [AnteForm]]
             [app.components.handhistoryform :refer [HandHistoryForm]]
             [app.utils.postflop :as postflop]
             [app.utils.scenario :as scenario]))
-
-(defn use-table [spot]
-  (let [{:keys [actions board table-size stack-size collected-pot ante big-blind-ante? at]} spot
-        hand (hooks/use-memo [actions board table-size stack-size collected-pot ante big-blind-ante?]
-               (postflop/timeline spot))]
-    (hooks/use-memo [hand at] (postflop/table-state hand at))))
 
 (defn- arrow [label icon disabled? on-click]
   (d/button {:type "button" :aria-label label :disabled disabled? :on-click on-click
@@ -42,29 +35,24 @@
     (arrow "Next step" :next (= at last-step) #(on-seek (inc at)))
     (arrow "Jump to end of hand" :last (= at last-step) #(on-seek last-step))))
 
-(defnc TableSettings [{:keys [spot on-change]}]
-  (let [{:keys [table-size stack-size collected-pot ante big-blind-ante?]} spot]
-    (d/div {:class-name (css {:container-type "inline-size"})}
-      (d/div {:class-name (css :grid :grid-cols-2 :gap-3
-                               ["@container (min-width: 30rem)" :grid-cols-4])}
-        ($ TableForm {:size table-size :set-size! #(on-change {:table-size %})})
-        ($ AmountForm {:label "Stack Size" :value stack-size
-                       :on-change #(on-change {:stack-size %})})
-        ($ AmountForm {:label "Starting pot" :value collected-pot :placeholder "Preflop blinds"
-                       :on-change #(on-change {:collected-pot %})})
-        ($ AnteForm {:value ante :big-blind-ante? big-blind-ante?
-                     :disabled? (some? (scenario/starting-pot collected-pot))
-                     :on-change #(on-change {:ante %})
-                     :on-mode-change #(on-change {:big-blind-ante? %})})))))
-
 (defnc HandReplayer [{:keys [spot table on-change]}]
-  (let [{:keys [at last-step]} table
+  (let [{:keys [actions board table-size stack-overrides collected-pot ante big-blind-ante?]} spot
+        {:keys [at last-step]} table
         seek! (when (pos? last-step) #(on-change {:at %}))]
     (d/section {:aria-label "Hand replayer"
                 :class-name (css :flex :flex-col :min-w-0 :gap-4 [:narrow :gap-3])}
-      ($ Scenario {:table table :on-seek seek!}
+      ($ Scenario {:table table :on-seek seek!
+                   :starting-stacks (scenario/starting-stacks spot)
+                   :on-stack-change (fn [seat amount]
+                                      (on-change {:stack-overrides (assoc stack-overrides seat amount)}))}
         (when seek!
           ($ PlaybackControls {:at at :last-step last-step :on-seek seek!})))
-      ($ TableSettings {:spot spot :on-change on-change})
-      ($ HandHistoryForm {:key (str (:actions spot) "/" (:board spot))
-                          :spot spot :on-submit #(on-change (assoc % :at nil))}))))
+      (d/div {:class-name (css :grid :grid-cols-2 :gap-3)}
+        ($ TableForm {:size table-size :on-change #(on-change {:table-size %})})
+        ($ AnteForm {:value ante :big-blind-ante? big-blind-ante?
+                     :disabled? (some? (scenario/starting-pot collected-pot))
+                     :on-change #(on-change {:ante %})
+                     :on-mode-change #(on-change {:big-blind-ante? %})}))
+      ($ HandHistoryForm {:key (str actions "/" board)
+                          :actions (postflop/action-text spot) :board board :pot collected-pot
+                          :on-submit #(on-change (assoc % :at nil))}))))

@@ -41,7 +41,7 @@
            (d/label {:key (name a) :class-name (css :flex :flex-col :items-center :gap-1 :cursor-pointer
                                                     [:narrow {:min-height "2.75rem"}])}
                     (d/input {:type "checkbox" :checked (boolean (some #{a} selected))
-                              :on-change #(set-selected! (fn [sel] (toggle-action sel a)))
+                              :on-change #(set-selected! toggle-action a)
                               :class-name (str box-style " " (action-spec/bg-class a))})
                     (d/span {:class-name (css :text-xs :font-bold :text-white)}
                             (action-spec/label a))))))

@@ -7,7 +7,7 @@
             [app.components.cards :refer [card-text]]))
 
 (def ^:private step-style
-  (css :relative :inline-flex :my-1 {:margin-inline "0.5em" :vertical-align "middle"}
+  (css :relative :inline-flex :my-1 :text-center {:margin-inline "0.5em" :vertical-align "middle"}
        ["& + li::before" :absolute :border-gray-400
         {:content "''" :left "-0.5em" :top "50%" :width "0.35rem" :height "0.35rem"
          :border-width "1.5px 1.5px 0 0" :transform "translate(-80%, -50%) rotate(45deg)"}]))
@@ -66,12 +66,11 @@
           (jump navigation at (css :text-left :py-1 :px-1 :-mx-1 [:hover :bg-gray-100]) heading)
           heading))
       (d/ol {:aria-label (str label " actions") :role "list"
-             :class-name (css :min-w-0 {:text-wrap "balance"} ["& > li" :text-center])}
+             :class-name (css :min-w-0 {:text-wrap "balance"})}
         (steps history active-seat navigation at)))))
 
-(defnc ActionHistory [{:keys [table on-seek]}]
-  (let [{:keys [streets at last-step last-actor]} table
-        navigation (when on-seek {:at at :last-step last-step :on-seek on-seek})]
+(defnc ActionHistory [{:keys [streets at last-step last-actor on-seek]}]
+  (let [navigation (when on-seek {:at at :last-step last-step :on-seek on-seek})]
     (<>
      (map-indexed (fn [i street]
                     (street-row street (when (= i (dec (count streets))) last-actor) navigation))

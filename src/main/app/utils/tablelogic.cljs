@@ -53,14 +53,14 @@
 (defn- after-seat [order seat]
   (rest (drop-while #(not= seat %) order)))
 
-(defn- replay [players order actions]
+(defn- replay [players order actions bring-in]
   (loop [players players, order order, min-raise 1, history [], states []
          [token & more] (remove str/blank? (map str/trim (str/split (or actions "") #"-")))]
-    (let [price (reduce max (map :bet (vals players)))
-          [turn & opponents] (for [[seat :as turn] (take (count players) (iterate rest order))
+    (let [[turn & opponents] (for [[seat :as turn] (take (count players) (iterate rest order))
                                    :let [{:keys [bet limit action]} (players seat)]
                                    :when (and (< bet limit) (not= :fold action))]
                                turn)
+          price (reduce max (if opponents bring-in 0) (map :bet (vals players)))
           [seat & remaining] turn
           {:keys [bet action]} (players seat)
           actor (when (or (< bet price) (and opponents (nil? action))) seat)
@@ -73,7 +73,7 @@
                (conj history {:seat actor :action (:action played) :bet (:bet played)})
                states more)))))
 
-(defn- setup-error [seats depth pot ante]
+(defn- setup-error [seats depth-at pot ante]
   (let [valid-amount? #(and (js/Number.isFinite %) (<= 0 %))]
     (cond
       (not (and (sequential? seats) (<= 2 (count seats) 10)))
@@ -81,7 +81,7 @@
       (not (and (apply distinct? seats)
                 (every? (set seats) (if (= 2 (count seats)) [:SB :BB] [:SB :BB :BTN]))))
       "Table positions must be distinct and include the button and both blinds."
-      (not (and (js/Number.isFinite depth) (pos? depth)))
+      (not (every? #(and (js/Number.isFinite %) (pos? %)) (map depth-at seats)))
       "Enter a finite starting stack greater than zero."
       (and (some? pot) (not (valid-amount? pot)))
       "Enter a finite collected pot of zero or more big blinds."
@@ -114,15 +114,17 @@
 (defn- play-street [seats opening actions pot]
   (let [button (if (= 2 (count seats)) :SB :BTN)
         ring (cycle seats)
-        order (if (nil? pot) ring (after-seat ring button))]
-    (mapv #(snapshot seats button pot %) (replay opening order actions))))
+        order (if (nil? pot) ring (after-seat ring button))
+        bring-in (if (nil? pot) 1 0)]
+    (mapv #(snapshot seats button pot %) (replay opening order actions bring-in))))
 
 (defn opening-states [seats depth actions pot {:keys [ante big-blind-ante?]}]
-  (if-let [error (setup-error seats depth pot ante)]
-    [{:seats seats :stacks {} :bets {} :folds #{} :collected-pot 0 :pot 0
-      :active-seat nil :button-seat nil :history [] :error error}]
-    (let [opening (zipmap seats (map #(post % depth pot ante big-blind-ante?) seats))]
-      (play-street seats opening actions pot))))
+  (let [depth-at (if (map? depth) depth (constantly depth))]
+    (if-let [error (setup-error seats depth-at pot ante)]
+      [{:seats seats :stacks {} :bets {} :folds #{} :collected-pot 0 :pot 0
+        :active-seat nil :button-seat nil :history [] :error error}]
+      (let [opening (zipmap seats (map #(post % (depth-at %) pot ante big-blind-ante?) seats))]
+        (play-street seats opening actions pot)))))
 
 (defn derive-table-state
   ([seats depth actions] (derive-table-state seats depth actions nil))

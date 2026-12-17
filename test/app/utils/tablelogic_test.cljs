@@ -46,6 +46,39 @@
   (testing "No option remains once everyone else folds"
     (is (nil? (:active-seat (table/derive-table-state six 80 "F-F-F-F-F"))))))
 
+(deftest individual-starting-stacks
+  (let [seats (:3 table/seatnames)
+        depths {:BTN 45 :SB 20.5 :BB 4.25}
+        [start raised called preflop] (table/opening-states seats depths "R4-C-C" nil {:ante 0.25})
+        flop (table/next-street preflop "X-AI-C")]
+    (is (= {:BTN 44.75 :SB 19.75 :BB 3} (:stacks start)))
+    (is (= [:BTN :SB :BB nil] (mapv :active-seat [start raised called preflop])))
+    (is (= {:BTN 40.75 :SB 16.25 :BB 0} (:stacks preflop)))
+    (is (= [12.75 45.25] (mapv :pot [preflop flop])))
+    (is (= [{:seat :SB :action :check :bet 0}
+            {:seat :BTN :action :all-in :bet 40.75}
+            {:seat :SB :action :call :bet 16.25}]
+           (:history flop)))
+    (is (= {:BTN 24.5 :SB 0 :BB 0} (:stacks flop)))
+    (is (nil? (:active-seat flop)))
+    (is (nil? (:error flop))))
+  (testing "The big blind ante and raise limit use the big blind's own stack"
+    (let [play #(table/derive-table-state heads-up {:SB 30 :BB 4.5} % nil {:ante 1 :big-blind-ante? true})
+          called (play "C-AI-C")]
+      (is (string? (:error (play "C-R4"))))
+      (is (= {:SB 26.5 :BB 0} (:stacks called)))
+      (is (= 8 (:pot called))))))
+
+(deftest short-big-blind
+  (let [play #(table/derive-table-state (:3 table/seatnames) {:BTN 10 :SB 20 :BB 0.75} %)]
+    (testing "Two live stacks must still call a full blind or raise to at least two"
+      (is (= {:BTN 1 :SB 1 :BB 0.75} (:bets (play "C-C"))))
+      (is (string? (:error (play "R1.75"))))
+      (is (nil? (:error (play "R2")))))
+    (testing "One live stack only needs to match the short blind"
+      (is (= {:BTN 0 :SB 0.75 :BB 0.75} (:bets (play "F-C"))))
+      (is (= {:BTN 0.75 :SB 0.5 :BB 0.75} (:bets (play "C-F")))))))
+
 (deftest ante-payments
   (testing "Zero in either mode preserves the blind-only hand"
     (doseq [big-blind? [false true]]
@@ -246,6 +279,8 @@
 (deftest bad-setup-produces-no-actor
   (doseq [[seats depth pot] [[nil 80 nil] [9 80 nil] [[:SB] 80 nil] [[:SB :SB] 80 nil]
                              [six 0 nil] [six -1 nil] [six js/NaN nil] [six js/Infinity nil]
+                             [heads-up {:SB 10} nil] [heads-up {:SB 0 :BB 10} nil]
+                             [heads-up {:SB 10 :BB js/Infinity} nil]
                              [six nil nil] [six 80 ""] [six 80 -1] [six 80 js/Infinity]]]
     (let [result (table/derive-table-state seats depth "" pot)]
       (is (string? (:error result)))
