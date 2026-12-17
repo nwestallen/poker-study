@@ -31,14 +31,14 @@ under `npm run dev`) or a manual rebuild — the browser won't pick up new class
 otherwise. Exception: `build.clj` itself is loaded once per dev-server JVM, so
 editing *it* requires a restart (`npx shadow-cljs stop`, then `npm run dev`).
 
-`app.breakpoints/desktop` supplies the media query to the table orientation
+`app.styles.breakpoints/desktop` supplies the media query to the table orientation
 listener and the shadow-css `:desktop` alias. The `:narrow` alias uses its
 complement. The CSS watcher reloads the shared definition when it changes.
 
 ### Theming
 
 The palette (maroon, red, green, blue, charcoal, gray, slate) is defined in
-exactly one place: `src/main/app/theme.css`, as `:root` custom properties, pulled into
+exactly one place: `src/main/app/styles/theme.css`, as `:root` custom properties, pulled into
 `ui.css` via `:shadow.css/include` ns metadata on `app.core`. Consume it via:
 
 - In `(css ...)` forms, use palette aliases such as `:bg-red`, `:text-charcoal`,
@@ -53,7 +53,7 @@ exactly one place: `src/main/app/theme.css`, as `:root` custom properties, pulle
 The canonical action slots are `app.utils.strategy/actions`:
 `[:allin :raise :call :fold]` — this vector fixes drawing order (leftmost
 segment first) and URL-encoding order, so it is **append-only**. The data layer
-knows only these keywords. In `app.actions`, `action-colors` maps each action to
+knows only these keywords. In `app.styles.actions`, `action-colors` maps each action to
 its palette color and `bg-class` assigns its shadow-css background class.
 `mix->segments` returns ordered maps with `:pct` and `:color`. Charts pass
 that color to the SVG `:fill` attribute.
@@ -74,11 +74,12 @@ the command line; the browser must be open at :8080 to evaluate CLJS expressions
 
 ## Architecture
 
-Two pages, routed by react-router-dom in `app.core`:
+Three pages, routed by react-router-dom in `app.core`:
 - `/` → `RangeTest` (`components/rangetest.cljs`) — quiz yourself against an answer.
 - `/create` → `Creator` (`components/creator.cljs`) — paint and share a strategy.
+- `/postflop` → `Creator` with `:postflop?` — build and share a hand across streets.
 
-Both routes pass React Router's search params to `app.scenario`. Creator edits
+Test and Create pass React Router's search params to `app.utils.scenario`. Creator edits
 the full-precision scenario in React state and publishes its share params with a
 router replacement. Its share button uses those same params. Replacements carry
 the editor key in router state so painting preserves the brush and unsubmitted
@@ -86,6 +87,12 @@ action text. Navigating to another scenario initializes a new editor. For URLs
 with a fragment, Creator supplies both the search and hash to `navigate`.
 Test keeps its guess local. Painting distributes a hand’s original weight across
 the actions in the brush. Clear restores the fold guess at that same weight.
+
+`app.utils.postflop` extends the scenario with a compact `board` and separate
+`preflop_actions`, `flop_actions`, `turn_actions` and `river_actions` query
+parameters. The editor accepts action codes separated by street with slashes
+or inline deals. Postflop links reopen the editor and omit the
+default all-fold grid. The shared range editor still works in 169 hand classes.
 
 ### The strategy data model (`app.utils.strategy`)
 
@@ -136,7 +143,16 @@ accepted action records the seat, action and total street bet at that point,
 before any unmatched chips are returned. A call with nothing to match is a check.
 The view appends the active seat when betting is still open.
 
-`app.scenario/table-state` parses the settings for both Create and Test. Preflop
+The center chip stack and its label show only `:collected-pot`, which includes
+paid antes and bets from earlier streets. Current wagers stay at the seats.
+The replay's `:pot` includes those wagers and carries forward on `next-street`
+with the remaining stacks and folds.
+Each street row holds just its newly dealt cards and accepted actions. Blank
+earlier streets add no actions or chips. A board without preflop history starts
+with the supplied pot or zero. An explicit starting pot makes the first action
+group the flop. A partially played street must close before the next deal.
+
+`app.utils.scenario/table-state` parses the settings for both Create and Test. Preflop
 antes go directly into the pot and reduce each payer’s available stack. With
 individual antes, each seat pays its ante before its blind. With a big blind
 ante, the big blind posts the live blind first and pays the ante from what remains.
@@ -150,20 +166,24 @@ The table labels show the full amounts. Each stack uses up to 256 chip images.
 
 Helix `defnc` components. Grouped roughly: the strategy grid + painting
 (`paintchart`, `paintchart`/`cardchart`, `mixslider`, `mixbuttons`, `actionbar`),
-the table visualization (`pokertable`, `felt`, `cards`, `cardstyle`), forms
-(`rangeform`, `actionform`, `tableform`), charts (`rechart`, `freqchart`,
+the table visualization (`pokertable`, `portraitpokertable`, `felt`, `cards`), forms
+(`rangeform`, `actionform`, `postflopform`, `tableform`), charts (`rechart`, `freqchart`,
 `actionpie`, `percentgauge`), and reporting (`strategysummary`,
 `accreport`). Action-aware components iterate `app.utils.strategy/actions` +
-the `app.actions` spec rather than hardcoding raise/call/fold. `mixbuttons`
+the `app.styles.actions` spec rather than hardcoding raise/call/fold. `mixbuttons`
 renders one styled checkbox per action (min one, max two checked); the checked
 pair selects which two actions the preset pies mix between. `MixSlider` renders one boundary
 thumb between each pair of adjacent actions; a mix is recovered from the
 cumulative boundary positions. `TableContainer` (pokertable) supports a variable number of seats,
-parametrically spaced.
+parametrically spaced. Both orientations use `Bet` and `BoardAndPot` from
+`app.components.felt`.
 
 ## Source layout
 
-- `src/main/app/` — application code (compiled; `:paths` in `deps.edn`).
+- Keep only `core.cljs` and `dev.cljs` at the root of `src/main/app/`.
+- `components/` holds Helix components and their rendering logic.
+- `utils/` holds strategy, table and scenario logic. Tests mirror this under `test/app/utils/`.
+- `styles/` holds the theme, breakpoints, action presentation, card sprites and form styles.
 - `src/dev/` — `repl.clj` (dev startup) and `build.clj` (CSS build) — JVM Clojure.
 - `docs/` — the shadow-cljs `:http-root` **and** the deployed static site. Build
   output lands in `docs/js/main.js` and `docs/css/ui.css`, so those files are

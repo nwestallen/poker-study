@@ -1,4 +1,4 @@
-(ns app.scenario
+(ns app.utils.scenario
   (:require [clojure.string :as str]
             [app.utils.strategy :refer [all-fold decode-strategy]]
             [app.utils.tablelogic :refer [derive-table-state seatnames]]))

@@ -3,9 +3,9 @@
             [helix.hooks :as hooks]
             [helix.dom :as d]
             [shadow.css :refer [css]]
-            [app.theme :as theme]
+            [app.styles.theme :as theme]
             [app.utils.strategy :refer [mix-height]]
-            [app.actions :as actions]
+            [app.styles.actions :as actions]
             ["react-dom/client" :as rdom]))
 
 (def ranks '("A" "K" "Q" "J" "T" "9" "8" "7" "6" "5" "4" "3" "2"))

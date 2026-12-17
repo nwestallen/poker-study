@@ -1,16 +1,12 @@
 (ns build
   (:require
-   [app.breakpoints :as breakpoints]
+   [app.styles.breakpoints :as breakpoints]
    [shadow.css.build :as cb]
    [clojure.java.io :as io]))
 
-(defn theme-aliases
-  "Tailwind-style aliases (:bg-red :text-red :border-red ...) for each
-   --name variable defined in app/theme.css. Values stay in the css file;
-   the aliases only reference them via var()."
-  []
+(defn theme-aliases []
   (into {}
-        (for [n (map second (re-seq #"--([a-z]+):" (slurp (io/resource "app/theme.css"))))
+        (for [n (map second (re-seq #"--([a-z]+):" (slurp (io/resource "app/styles/theme.css"))))
              [prefix prop] {"bg-" :background-color
                              "text-" :color
                              "border-" :border-color

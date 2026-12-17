@@ -1,6 +1,6 @@
-(ns app.scenario-test
+(ns app.utils.scenario-test
   (:require [cljs.test :refer-macros [deftest is]]
-            [app.scenario :as scenario]
+            [app.utils.scenario :as scenario]
             [app.utils.strategy :as strategy]))
 
 (deftest share-a-continuing-range

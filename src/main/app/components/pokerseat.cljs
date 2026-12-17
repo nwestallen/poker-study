@@ -2,7 +2,7 @@
   (:require [helix.core :refer [defnc]]
             [helix.dom :as d]
             [shadow.css :refer [css]]
-            [app.theme :as theme]))
+            [app.styles.theme :as theme]))
 
 (defnc PokerSeat [{:keys [active title fold stack dealer]}]
   (d/svg {:width "100%" :viewBox "0 0 100 100" :fill "none"

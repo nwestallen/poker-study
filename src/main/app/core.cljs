@@ -1,5 +1,5 @@
 (ns app.core
-  {:shadow.css/include ["app/theme.css"]}
+  {:shadow.css/include ["app/styles/theme.css"]}
   (:require [helix.core :refer [defnc $ <>]]
             [helix.hooks :as hooks]
             [helix.dom :as d]
@@ -19,6 +19,7 @@
       ($ Navbar)
       ($ router/Routes
         ($ router/Route {:path "/create" :element ($ Creator {:answer (strat-ranges (get-in six-strat [:RFI :EP :OPEN]))})})
+        ($ router/Route {:path "/postflop" :element ($ Creator {:postflop? true})})
         ($ router/Route {:path "/" :element ($ RangeTest {:answer (strat-ranges (get-in six-strat [:RFI :EP :OPEN]))})})
         ))))
 

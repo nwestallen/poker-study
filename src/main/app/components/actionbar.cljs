@@ -2,7 +2,7 @@
   (:require [helix.core :refer [defnc]]
             [helix.dom :as d]
             [shadow.css :refer [css]]
-            [app.actions :as actions]))
+            [app.styles.actions :as actions]))
 
 (defnc ActionBar [{:keys [summary]}]
   (let [segments (actions/mix->segments summary)

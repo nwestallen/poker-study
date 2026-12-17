@@ -1,4 +1,4 @@
-(ns app.components.cardstyle
+(ns app.styles.cards
   (:require [shadow.css :refer [css]]))
 
 (def cards

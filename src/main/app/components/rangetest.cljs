@@ -10,8 +10,8 @@
             [app.components.strategysummary :refer [StrategySummary]]
             [app.components.mixslider :refer [PaintControls]]
             [app.components.mixbuttons :refer [MixButtons]]
-            [app.actions :as action-spec]
-            [app.scenario :as scenario]
+            [app.styles.actions :as action-spec]
+            [app.utils.scenario :as scenario]
             [app.utils.strategy :refer [abbrv-strat keep-heights paint-quiz-hand]]
             ["react-router-dom" :as router]))
 

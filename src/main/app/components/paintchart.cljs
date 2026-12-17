@@ -5,7 +5,7 @@
             [shadow.css :refer [css]]
             [app.components.cardchart :refer [PureChart]]
             [app.components.actionbar :refer [ActionBar]]
-            [app.actions :as action-spec]
+            [app.styles.actions :as action-spec]
             [app.utils.strategy :as strategy :refer [percent-summary]]
             ["react-dom/client" :as rdom]))
 

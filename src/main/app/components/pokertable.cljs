@@ -3,43 +3,12 @@
             [helix.hooks :as hooks]
             [helix.dom :as d]
             [shadow.css :refer [css]]
-            [app.breakpoints :as breakpoints]
+            [app.styles.breakpoints :as breakpoints]
             [app.components.actionhistory :refer [ActionHistory]]
-            [app.components.cards :refer [card-img]]
-            [app.components.felt :as felt :refer [Felt]]
+            [app.components.felt :as felt :refer [Bet BoardAndPot Felt]]
             [app.components.portraitpokertable :refer [PortraitPokerTable]]
             [app.components.pokerseat :refer [PokerSeat]]
-            [app.theme :as theme]
-            [app.utils.tablelogic :refer [stack-chips]]))
-
-
-(def chip-pos
-  [
-   (css :absolute {:bottom "0%"})
-   (css :absolute {:bottom "7%"})
-   (css :absolute {:bottom "14%"})
-   (css :absolute {:bottom "21%"})
-   (css :absolute {:bottom "28%"})
-   (css :absolute {:bottom "35%"})
-   (css :absolute {:bottom "42%"})
-   (css :absolute {:bottom "49%"})
-   (css :absolute {:bottom "56%"})
-   (css :absolute {:bottom "63%"})
-   (css :absolute {:bottom "70%"})
-   (css :absolute {:bottom "77%"})
-   (css :absolute {:bottom "84%"})
-   (css :absolute {:bottom "91%"})
-   (css :absolute {:bottom "98%"})
-   (css :absolute {:bottom "105%"})
-   ])
-
-(def chip-img
-  {
-   :Black "./BlackChip.svg"
-   :Green "./GreenChip.svg"
-   :Red "./RedChip.svg"
-   :Blue "./BlueChip.svg"
-   })
+            [app.styles.theme :as theme]))
 
 (def ^:private ring-cx (/ felt/table-width 2))
 (def ^:private ring-cy (/ felt/table-height 2))
@@ -93,33 +62,16 @@
             (- ring-cy (* ring-b (spow c ring-exp-y))))]
     [(+ ring-cx (* ring-a (spow (js/Math.sin theta) ring-exp))) y]))
 
-(defn- lerp-to-center [[x y] k]
-  [(+ ring-cx (* k (- x ring-cx)))
-   (+ ring-cy (* k (- y ring-cy)))])
+(defn- bet-point [[x y]]
+  [(+ ring-cx (* bet-k (- x ring-cx)))
+   (-> (+ ring-cy (* bet-k (- y ring-cy))) (max 70) (min 228))])
 
-(defnc ChipStack [{:keys [amount]}]
-  (d/div {:class-name (css {:padding-bottom "100%"} :relative)}
-         (map #(d/img {:src ((first %) chip-img) :class-name (get chip-pos (second %))}) (stack-chips amount))
-         ))
-
-(defnc Bet [{:keys [amount pot]}]
-  (when (or pot (pos? amount))
-    (d/div {:role (when pot "group") :aria-label (when pot (str "Pot " amount "BB"))
-            :class-name (css :text-white {:width "100%"} :p-1 {:font-size "1.5cqw"} :flex :flex-row
-                             :rounded :text-center :items-center)}
-      (d/div {:class-name (css {:width "5.7cqw"} :p-1 :m-1)} ($ ChipStack {:amount (* 2 amount)}))
-      (d/p {:class-name (css {:background "rgb(120 120 120)"} {:width "70%"} :p-0.5 :h-fit :rounded-md :shadow-md)}
-        (str amount "BB")))))
-
-(defnc LandscapePokerTable [{:keys [seats cards active-seat button-seat pot bets stacks folds]}]
+(defnc LandscapePokerTable [{:keys [seats cards active-seat button-seat collected-pot bets stacks folds]}]
   (let [n (count seats)]
     (d/div {:class-name (css :relative :w-full :p-7)}
-     (d/div {:class-name (css :relative {:width "100%"} {:container-type "inline-size"} :flex :text-shadow-sm)}
+     (d/div {:class-name (css :relative :w-full {:container "poker-table / inline-size"} :flex :text-shadow-sm)}
          ($ Felt {:fill (theme/color :green) :border (theme/color :charcoal)
                   :border-width felt/rail-width :width felt/table-width :height felt/table-height})
-         (d/div {:class-name (css {:width "39%"} :flex :absolute {:top "33%"} {:left "30%"})}
-                (map #(d/div {:class-name (css {:width "20%"})} (card-img %)) cards)
-                )
          (map-indexed
            (fn [i s]
              (d/div {:key (str "seat-" s)
@@ -128,18 +80,18 @@
                     ($ PokerSeat {:title (name s) :active (= active-seat s) :dealer (= s button-seat)
                                   :stack (get stacks s) :fold (contains? folds s)})))
            seats)
-         (d/div {:class-name (css {:top "44%"} {:left "44%"} :absolute)} ($ Bet {:amount pot :pot true}))
+         ($ BoardAndPot {:cards cards :collected-pot collected-pot})
          (map-indexed
            (fn [i s]
              (d/div {:key (str "bet-" s)
                      :class-name (css :absolute {:transform "translate(-50%,-50%)"})
-                     :style (->pct (lerp-to-center (seat-point i n) bet-k))}
+                     :style (->pct (bet-point (seat-point i n)))}
                     ($ Bet {:amount (get bets s)})))
            seats)
          )))
   )
 
-(defnc PokerTable [{:keys [seats cards active-seat button-seat pot bets stacks folds history]}]
+(defnc PokerTable [{:keys [seats cards active-seat button-seat collected-pot bets stacks folds history streets]}]
   (let [host (hooks/use-ref nil)
         [portrait? set-portrait!] (hooks/use-state false)]
     (hooks/use-layout-effect
@@ -160,10 +112,10 @@
           (.removeEventListener desktop "change" measure))))
     (d/div {:ref host :class-name (css :w-full :border :border-charcoal :rounded-xl :shadow-md
                                       ["@media (aspect-ratio < 1)" :mx-auto {:max-width "28rem"}])}
-      ($ ActionHistory {:history history :active-seat active-seat})
+      ($ ActionHistory {:history history :streets streets :active-seat active-seat})
       ($ (if portrait? PortraitPokerTable LandscapePokerTable)
          {:seats seats :cards cards :active-seat active-seat :button-seat button-seat
-          :pot pot :bets bets :stacks stacks :folds folds}))))
+          :collected-pot collected-pot :bets bets :stacks stacks :folds folds}))))
 
 (defnc TableContainer [{:keys [table]}]
   (d/div

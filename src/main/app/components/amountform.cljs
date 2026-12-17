@@ -3,7 +3,7 @@
             [helix.dom :as d]
             ["react" :refer [useId]]
             [shadow.css :refer [css]]
-            [app.components.formstyle :as form]))
+            [app.styles.forms :as form]))
 
 (defnc AmountForm [{:keys [label value placeholder on-change disabled? children]}]
   (d/form {:class-name form/panel :on-submit #(.preventDefault %)}

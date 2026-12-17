@@ -3,7 +3,7 @@
             [helix.dom :as d]
             [shadow.css :refer [css]]
             [app.components.cardchart :refer [MixSquare]]
-            [app.actions :as action-spec]
+            [app.styles.actions :as action-spec]
             [app.utils.strategy :as strategy]))
 
 (def ^:private thumb-style

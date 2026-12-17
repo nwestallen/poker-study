@@ -96,28 +96,47 @@
         limit (if (some? paid) (round-bb (- depth paid)) depth)]
     {:ante (or paid 0) :limit limit :bet (min blind limit)}))
 
+(defn- play-street [seats opening actions pot]
+  (let [button (if (= 2 (count seats)) :SB :BTN)
+        ring (cycle seats)
+        order (if (nil? pot) ring (after-seat ring button))
+        {:keys [players actor history error]} (replay opening order actions)
+        folds (set (for [[seat player] players :when (= :fold (:action player))] seat))
+        wagers (update-vals players :bet)
+        bets (if (and (nil? actor) (> (- (count seats) (count folds)) 1))
+               (let [matched (second (sort > (vals wagers)))]
+                 (update-vals wagers #(min % matched)))
+               wagers)
+        collected (or pot (reduce + (map :ante (vals players))))]
+    (cond-> {:bets bets :folds folds :active-seat actor :button-seat button :history history
+             :stacks (merge-with #(round-bb (- %1 %2)) (update-vals players :limit) bets)
+             :collected-pot (round-bb collected)
+             :pot (round-bb (reduce + collected (vals bets)))}
+      error (assoc :error error))))
+
 (defn derive-table-state
   ([seats depth actions] (derive-table-state seats depth actions nil))
   ([seats depth actions pot] (derive-table-state seats depth actions pot {}))
   ([seats depth actions pot {:keys [ante big-blind-ante?]}]
    (if-let [error (setup-error seats depth pot ante)]
-     {:stacks {} :bets {} :folds #{} :pot 0 :active-seat nil :button-seat nil :history [] :error error}
-     (let [button (if (= 2 (count seats)) :SB :BTN)
-           ring (cycle seats)
-           order (if (nil? pot) ring (after-seat ring button))
-           opening (zipmap seats (map #(post % depth pot ante big-blind-ante?) seats))
-           {:keys [players actor history error]} (replay opening order actions)
-           folds (set (for [[seat player] players :when (= :fold (:action player))] seat))
-           wagers (update-vals players :bet)
-           bets (if (and (nil? actor) (> (- (count seats) (count folds)) 1))
-                  (let [matched (second (sort > (vals wagers)))]
-                    (update-vals wagers #(min % matched)))
-                  wagers)
-           collected (reduce + (or pot 0) (map :ante (vals players)))]
-       (cond-> {:bets bets :folds folds :active-seat actor :button-seat button :history history
-                :stacks (merge-with #(round-bb (- %1 %2)) (update-vals players :limit) bets)
-                :pot (round-bb (reduce + collected (vals bets)))}
-         error (assoc :error error))))))
+     {:stacks {} :bets {} :folds #{} :collected-pot 0 :pot 0
+      :active-seat nil :button-seat nil :history [] :error error}
+     (let [opening (zipmap seats (map #(post % depth pot ante big-blind-ante?) seats))]
+       (play-street seats opening actions pot)))))
+
+(defn street-error [{:keys [seats folds active-seat error]}]
+  (cond
+    error error
+    active-seat "Finish betting before dealing the next street."
+    (< (- (count seats) (count folds)) 2) "Only one player remains in the hand."))
+
+(defn next-street [{:keys [seats stacks folds pot] :as table} actions]
+  (if-let [error (street-error table)]
+    (assoc table :error error)
+    (let [opening (into {} (for [seat seats]
+                             [seat (cond-> {:limit (stacks seat) :bet 0}
+                                     (contains? folds seat) (assoc :action :fold))]))]
+      (assoc (play-street seats opening actions pot) :seats seats))))
 
 (def seatnames
   (let [early [:UTG :UTG1 :UTG2 :UTG3]

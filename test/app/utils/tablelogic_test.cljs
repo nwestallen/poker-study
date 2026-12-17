@@ -30,6 +30,7 @@
         limp (table/derive-table-state six 80 "C")
         spot (table/derive-table-state six 80 "F-R3-C")]
     (is (= [] (:history start)))
+    (is (= [0 0 0] (mapv :collected-pot [start limp spot])))
     (is (= [:LJ :BTN 1.5] ((juxt :active-seat :button-seat :pot) start)))
     (is (= [79.5 79] ((juxt :SB :BB) (:stacks start))))
     (is (= [:HJ 2.5] ((juxt :active-seat :pot) limp)))
@@ -53,6 +54,7 @@
   (testing "Individual antes stay in the pot after a fold and leave calls at one big blind"
     (let [state (table/derive-table-state six 80 "F-C" nil {:ante 0.25})]
       (is (nil? (:error state)))
+      (is (= 1.5 (:collected-pot state)))
       (is (= [4 :CO #{:LJ}] ((juxt :pot :active-seat :folds) state)))
       (is (= {:LJ 0 :HJ 1 :CO 0 :BTN 0 :SB 0.5 :BB 1} (:bets state)))
       (is (= {:LJ 79.75 :HJ 78.75 :CO 79.75 :BTN 79.75 :SB 79.25 :BB 78.75}
@@ -84,6 +86,7 @@
     (let [ante {:ante 1 :big-blind-ante? true}
           start (table/derive-table-state heads-up 1.25 "" nil ante)
           called (table/derive-table-state heads-up 1.25 "C" nil ante)]
+      (is (= [0.25 0.25] (mapv :collected-pot [start called])))
       (is (= [1.75 :SB] ((juxt :pot :active-seat) start)))
       (is (= {:SB 0.5 :BB 1} (:bets start)))
       (is (= [2.25 nil] ((juxt :pot :active-seat) called)))
@@ -166,8 +169,60 @@
   (let [result (table/derive-table-state heads-up 40 "X-B2.5-R5-C" 7.5)]
     (is (nil? (:error result)))
     (is (nil? (:active-seat result)))
-    (is (= 17.5 (:pot result)))
+    (is (= [7.5 17.5] ((juxt :collected-pot :pot) result)))
     (is (= {:SB 35 :BB 35} (:stacks result)))))
+
+(deftest replay-across-streets
+  (let [seats (:3 table/seatnames)
+        preflop (assoc (table/derive-table-state seats 100 "R3-F-C" nil {:ante 1 :big-blind-ante? true})
+                       :seats seats)
+        flop (table/next-street preflop "X-B2-C")
+        turn (table/next-street flop "B1-C")
+        river (table/next-street turn "X-B4")]
+    (is (= [7.5 11.5 13.5 17.5] (mapv :pot [preflop flop turn river])))
+    (is (= [1 7.5 11.5 13.5] (mapv :collected-pot [preflop flop turn river])))
+    (is (= [{:seat :BB :action :check :bet 0}
+            {:seat :BTN :action :bet :bet 2}
+            {:seat :BB :action :call :bet 2}]
+           (:history flop)))
+    (is (= [seats :BTN :BB #{:SB}] ((juxt :seats :button-seat :active-seat :folds) river)))
+    (is (= {:SB 99.5 :BB 93 :BTN 90} (:stacks river)))
+    (is (= {:SB 0 :BB 0 :BTN 4} (:bets river)))
+    (is (nil? (:error river)))))
+
+(deftest advancing-after-all-ins
+  (testing "A short all-in skips the next round of betting while two opponents can still act"
+    (let [seats (:3 table/seatnames)
+          preflop (assoc (table/derive-table-state seats 4 "R3-C-C" nil {:ante 1 :big-blind-ante? true})
+                         :seats seats)
+          flop (table/next-street preflop "X-B1-C")]
+      (is (= [:SB :BTN :SB] (mapv :seat (:history flop))))
+      (is (= 12 (:pot flop)))
+      (is (every? zero? (vals (:stacks flop))))))
+  (testing "An all-in runout preserves unmatched chips and needs no checks"
+    (let [preflop (assoc (table/derive-table-state heads-up 3 "AI-C" nil {:ante 1 :big-blind-ante? true})
+                         :seats heads-up)
+          flop (table/next-street preflop "")
+          river (-> flop (table/next-street "") (table/next-street ""))]
+      (is (= [5 nil [] nil] ((juxt :pot :active-seat :history :error) river)))
+      (is (= [1 5 5] (mapv :collected-pot [preflop flop river])))
+      (is (= {:BB 0 :SB 1} (:stacks river)))
+      (is (= {:BB 0 :SB 0} (:bets river)))
+      (is (string? (:error (table/next-street flop "X")))))))
+
+(deftest invalid-street-transitions
+  (let [play #(assoc (table/derive-table-state heads-up 80 %) :seats heads-up)]
+    (doseq [state [(play "R3") (play "R3-F")]]
+      (let [result (table/next-street state "X")]
+        (is (string? (:error result)))
+        (is (= state (dissoc result :error)))))
+    (let [preflop (play "R3-C")
+          valid (table/next-street preflop "B2")
+          invalid (table/next-street preflop "B2-X")]
+      (is (= :SB (:active-seat valid)))
+      (is (string? (:error invalid)))
+      (is (= valid (dissoc invalid :error)))
+      (is (= invalid (table/next-street invalid "C"))))))
 
 (deftest invalid-actions-preserve-prefix
   (doseq [[prior token] [["" "Rbad"] ["" "B3"] ["" "R1.1"] ["" "R81"]
@@ -194,6 +249,7 @@
                              [six nil nil] [six 80 ""] [six 80 -1] [six 80 js/Infinity]]]
     (let [result (table/derive-table-state seats depth "" pot)]
       (is (string? (:error result)))
+      (is (zero? (:collected-pot result)))
       (is (nil? (:active-seat result)))
       (is (= [] (:history result)))
       (is (= {} (:stacks result)))))

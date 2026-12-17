@@ -3,9 +3,10 @@
             [helix.dom :as d]
             [shadow.css :refer [css]]))
 
-(defnc StudyLayout [{:keys [creator? scenario settings summary chart paint action-form range-form buttons]}]
+(defnc StudyLayout [{:keys [creator? postflop? scenario settings summary chart paint action-form range-form buttons]}]
   (d/main {:class-name (str (if creator? (css [:desktop :mx-2 :mb-2 :mt-6])
                                 (css [:desktop :m-2])) " "
+                            (when postflop? (css [:desktop :gap-4])) " "
                             (css :flex :justify-evenly
                                  [:narrow :flex-col :mx-auto
                                   {:gap "clamp(0.75rem, 1.4vw, 1.5rem)" :max-width "42rem"
@@ -26,6 +27,7 @@
                                   [:narrow :w-full {:order 1}]))}
       chart)
     (d/div {:class-name (str (if creator? (css :mt-4) (css :mt-15)) " "
+                             (when postflop? (css [:desktop {:min-width "14rem"}])) " "
                              (css :flex :flex-col {:width "15.5%"}
                                   [:narrow {:display "contents"}]))}
       (d/div {:class-name (str (when creator? (css [:desktop :mt-4])) " "

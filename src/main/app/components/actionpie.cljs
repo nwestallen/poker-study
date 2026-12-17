@@ -2,7 +2,7 @@
   (:require [helix.core :refer [defnc $]]
             [helix.dom :as d]
             [shadow.css :refer [css]]
-            [app.actions :as action-spec]))
+            [app.styles.actions :as action-spec]))
 
 (defn- angle-to-coords [angle radius center]
   [(+ center (* radius (Math/sin (* (/ angle 180) Math/PI))))

@@ -2,7 +2,7 @@
   (:require [helix.core :refer [defnc]]
             [helix.dom :as d]
             [shadow.css :refer [css]]
-            [app.components.formstyle :as form]))
+            [app.styles.forms :as form]))
 
 (defnc TableForm [{:keys [size set-size! on-submit]}]
   (d/form {:class-name form/panel

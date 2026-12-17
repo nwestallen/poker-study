@@ -2,11 +2,9 @@
   (:require [helix.core :refer [defnc $]]
             [helix.dom :as d]
             [shadow.css :refer [css]]
-            [app.components.cards :refer [card-img]]
             [app.components.pokerseat :refer [PokerSeat]]
-            [app.components.felt :as felt :refer [Felt]]
-            [app.theme :as theme]
-            [app.utils.tablelogic :refer [stack-chips]]))
+            [app.components.felt :as felt :refer [Bet BoardAndPot Felt]]
+            [app.styles.theme :as theme]))
 
 (defnc PortraitSeat [{:keys [active title folded stack dealer]}]
   (d/div {:class-name (css :absolute
@@ -15,22 +13,6 @@
                             :top "calc(50% + var(--rail-y) * var(--felt-length) + var(--normal-y) * var(--seat-offset))"
                             :width "16%"})}
     ($ PokerSeat {:active active :title title :fold folded :stack stack :dealer dealer})))
-
-(defnc Bet [{:keys [amount pot]}]
-  (when (or pot (pos? amount))
-    (let [chips (stack-chips (* 2 amount))
-          layer-step (min 6 (/ 50 (max 1 (dec (count chips)))))]
-      (d/div {:class-name (css :flex :items-center :whitespace-nowrap
-                               {:flex-direction "var(--bet-direction, row)" :gap "var(--bet-gap, 0.15em)"
-                                :font-size "clamp(0.625rem, 2.9cqw, 0.8125rem)"}
-                               ["@container poker-table (max-width: 18rem)" {:font-size "0.6rem"}])}
-        (d/span {:class-name (css :relative {:width "var(--chip-width, 1.7em)" :height "1.65em"})
-                 :aria-hidden true}
-          (for [[color layer] chips]
-            (d/img {:key layer :alt "" :src (str "./" (name color) "Chip.svg") :class-name (css :absolute :w-full)
-                    :style {:bottom (str (* layer layer-step) "%")}})))
-        (d/span {:class-name (css :bg-charcoal :text-white
-                                  {:padding "0.09em 0.25em" :border-radius "0.3em" :line-height "1.3"})} (when pot "Pot ") (str amount "BB"))))))
 
 (defn- seat-position [i n]
   (let [radius (/ (- felt/table-height felt/rail-width) 2)
@@ -51,7 +33,7 @@
      :--normal-y normal-x
      :--bet-y (if (> phase 0.5) (min -0.105 bet-y) (max 0.105 bet-y))}))
 
-(defnc PortraitPokerTable [{:keys [seats cards active-seat button-seat pot bets stacks folds]}]
+(defnc PortraitPokerTable [{:keys [seats cards active-seat button-seat collected-pot bets stacks folds]}]
   (let [n (count seats)]
     (d/div {:class-name (css :w-full {:container "poker-table / inline-size"})}
       (d/div {:class-name (css :relative
@@ -63,15 +45,7 @@
                                   :filter "drop-shadow(1px 2px 2px rgb(0 0 0 / 22%))"})
                  :width felt/table-width :height felt/table-height
                  :fill (theme/color :green) :border (theme/color :charcoal) :border-width felt/rail-width})
-        (d/div {:class-name (css :absolute :flex :flex-col :items-center
-                                 {:left "50%" :top "50%" :width "35%" :transform "translate(-50%, -50%)"})}
-          (when (seq cards)
-            (d/div {:class-name (css :flex :justify-center :w-full
-                                     ["& > div" {:width "20%"}]
-                                     ["& > div > div" {:margin "0.35cqw"}])}
-              (for [card cards]
-                (d/div {:key card} (card-img card)))))
-          ($ Bet {:amount pot :pot true}))
+        ($ BoardAndPot {:cards cards :collected-pot collected-pot})
         (map-indexed
           (fn [i seat]
             (d/div {:key (name seat) :style (seat-position i n)}
@@ -80,10 +54,8 @@
                             :dealer (= seat button-seat)})
               (when (pos? (get bets seat))
                 (d/div {:class-name (css :absolute
-                                         {:transform "translate(-50%, -50%)" :--chip-width "1.4em"
+                                         {:transform "translate(-50%, -50%)"
                                           :left "calc(50% + var(--rail-x) * var(--felt-length) * 0.57)"
-                                          :top "calc(50% + var(--bet-y) * var(--felt-length))"
-                                          :--bet-direction "column" :--bet-gap "0"}
-                                         ["@container poker-table (max-width: 18rem)" {:--chip-width "1.2em"}])}
+                                          :top "calc(50% + var(--bet-y) * var(--felt-length))"})}
                   ($ Bet {:amount (get bets seat)})))))
           seats)))))

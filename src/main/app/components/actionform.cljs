@@ -2,7 +2,7 @@
   (:require [helix.core :refer [defnc]]
             [helix.dom :as d]
             [shadow.css :refer [css]]
-            [app.components.formstyle :as form]))
+            [app.styles.forms :as form]))
 
 (defnc ActionForm [{:keys [on-submit actions set-actions!]}]
   (d/form {:class-name (str form/panel " " (css [:desktop :my-3]))

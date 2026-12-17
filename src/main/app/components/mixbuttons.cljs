@@ -5,7 +5,7 @@
             [helix.dom :as d]
             [shadow.css :refer [css]]
             [app.components.actionpie :refer [ActionPie]]
-            [app.actions :as action-spec]
+            [app.styles.actions :as action-spec]
             [app.utils.strategy :as strategy]))
 
 (defn- toggle-action

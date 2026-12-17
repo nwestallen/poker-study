@@ -3,8 +3,8 @@
             [helix.hooks :as hooks]
             [helix.dom :as d]
             [shadow.css :refer [css]]
-            [app.components.formstyle :as form]
-            [app.actions :as action-spec]
+            [app.styles.forms :as form]
+            [app.styles.actions :as action-spec]
             [app.utils.strategy :as strategy]))
 
 (defnc RangeForm [{:keys [on-submit]}]

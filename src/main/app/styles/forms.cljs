@@ -1,4 +1,4 @@
-(ns app.components.formstyle
+(ns app.styles.forms
   (:require [shadow.css :refer [css]]))
 
 (def panel
