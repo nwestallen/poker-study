@@ -5,10 +5,31 @@
 (def six (:6 table/seatnames))
 (def heads-up (:2 table/seatnames))
 
+(deftest action-history
+  (testing "Only valid actions appear, in turn order, including seats acting again"
+    (let [state (table/derive-table-state (:3 table/seatnames) 80 "C-F-R3-C-X-F")]
+      (is (string? (:error state)))
+      (is (= [{:seat :BTN :action :call :bet 1}
+              {:seat :SB :action :fold :bet 0.5}
+              {:seat :BB :action :raise :bet 3}
+              {:seat :BTN :action :call :bet 3}]
+             (:history state)))))
+  (testing "A call without a wager to match is a check"
+    (is (= [{:seat :BB :action :check :bet 0}
+            {:seat :SB :action :bet :bet 2.5}
+            {:seat :BB :action :raise :bet 5}]
+           (:history (table/derive-table-state heads-up 40 "C-B2.5-R5" 7.5)))))
+  (testing "The shove retains its original size before any unmatched chips are returned"
+    (doseq [actions ["AI-C" "RAI-C"]]
+      (is (= [{:seat :SB :action :all-in :bet 3}
+              {:seat :BB :action :call :bet 2}]
+             (:history (table/derive-table-state heads-up 3 actions nil {:ante 1 :big-blind-ante? true})))))))
+
 (deftest preflop-blinds-and-calls
   (let [start (table/derive-table-state six 80 "")
         limp (table/derive-table-state six 80 "C")
         spot (table/derive-table-state six 80 "F-R3-C")]
+    (is (= [] (:history start)))
     (is (= [:LJ :BTN 1.5] ((juxt :active-seat :button-seat :pot) start)))
     (is (= [79.5 79] ((juxt :SB :BB) (:stacks start))))
     (is (= [:HJ 2.5] ((juxt :active-seat :pot) limp)))
@@ -174,6 +195,7 @@
     (let [result (table/derive-table-state seats depth "" pot)]
       (is (string? (:error result)))
       (is (nil? (:active-seat result)))
+      (is (= [] (:history result)))
       (is (= {} (:stacks result)))))
   (doseq [amount [-1 js/NaN js/Infinity]]
     (let [result (table/derive-table-state six 80 "" nil {:ante amount})]

@@ -53,9 +53,7 @@
 
 (defnc PortraitPokerTable [{:keys [seats cards active-seat button-seat pot bets stacks folds]}]
   (let [n (count seats)]
-    (d/div {:class-name (css :w-full :border :border-charcoal :rounded-xl
-                             {:container "poker-table / inline-size"
-                              :box-shadow "0 4px 6px -1px rgb(0 0 0 / 10%)"})}
+    (d/div {:class-name (css :w-full {:container "poker-table / inline-size"})}
       (d/div {:class-name (css :relative
                                {:--felt-length "145cqw" :--seat-offset "9cqw"
                                 :aspect-ratio "100 / 183"})}

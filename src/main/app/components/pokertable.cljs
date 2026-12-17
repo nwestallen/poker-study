@@ -4,6 +4,7 @@
             [helix.dom :as d]
             [shadow.css :refer [css]]
             [app.breakpoints :as breakpoints]
+            [app.components.actionhistory :refer [ActionHistory]]
             [app.components.cards :refer [card-img]]
             [app.components.felt :as felt :refer [Felt]]
             [app.components.portraitpokertable :refer [PortraitPokerTable]]
@@ -112,7 +113,7 @@
 
 (defnc LandscapePokerTable [{:keys [seats cards active-seat button-seat pot bets stacks folds]}]
   (let [n (count seats)]
-    (d/div {:class-name (css :relative {:width "100%"} :border :border-black :rounded-xl :shadow-md :p-7)}
+    (d/div {:class-name (css :relative :w-full :p-7)}
      (d/div {:class-name (css :relative {:width "100%"} {:container-type "inline-size"} :flex :text-shadow-sm)}
          ($ Felt {:fill (theme/color :green) :border (theme/color :charcoal)
                   :border-width felt/rail-width :width felt/table-width :height felt/table-height})
@@ -138,7 +139,7 @@
          )))
   )
 
-(defnc PokerTable [{:keys [seats cards active-seat button-seat pot bets stacks folds]}]
+(defnc PokerTable [{:keys [seats cards active-seat button-seat pot bets stacks folds history]}]
   (let [host (hooks/use-ref nil)
         [portrait? set-portrait!] (hooks/use-state false)]
     (hooks/use-layout-effect
@@ -157,15 +158,15 @@
         (fn []
           (.disconnect observer)
           (.removeEventListener desktop "change" measure))))
-    (d/div {:ref host :class-name (css :w-full ["@media (aspect-ratio < 1)" :mx-auto {:max-width "28rem"}])}
+    (d/div {:ref host :class-name (css :w-full :border :border-charcoal :rounded-xl :shadow-md
+                                      ["@media (aspect-ratio < 1)" :mx-auto {:max-width "28rem"}])}
+      ($ ActionHistory {:history history :active-seat active-seat})
       ($ (if portrait? PortraitPokerTable LandscapePokerTable)
          {:seats seats :cards cards :active-seat active-seat :button-seat button-seat
           :pot pot :bets bets :stacks stacks :folds folds}))))
 
 (defnc TableContainer [{:keys [table]}]
-  (let [{:keys [seats active-seat button-seat pot bets stacks folds error]} table]
-    (d/div
-      ($ PokerTable {:seats seats :active-seat active-seat :button-seat button-seat
-                     :pot pot :bets bets :stacks stacks :folds folds})
-      (when error
-        (d/p {:role "alert" :class-name (css :mt-2 :text-maroon)} error)))))
+  (d/div
+    ($ PokerTable {& table})
+    (when-let [error (:error table)]
+      (d/p {:role "alert" :class-name (css :mt-2 :text-maroon)} error))))

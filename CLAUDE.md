@@ -131,6 +131,11 @@ posts the blinds. Supplying a pot, including zero, starts a later street with
 empty bets and action left of the button. An invalid action returns the last
 valid position with an `:error`. See the README for the action notation.
 
+The table's read-only `ActionHistory` uses the replay's `:history` vector. Each
+accepted action records the seat, action and total street bet at that point,
+before any unmatched chips are returned. A call with nothing to match is a check.
+The view appends the active seat when betting is still open.
+
 `app.scenario/table-state` parses the settings for both Create and Test. Preflop
 antes go directly into the pot and reduce each payer’s available stack. With
 individual antes, each seat pays its ante before its blind. With a big blind
