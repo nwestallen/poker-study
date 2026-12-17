@@ -20,7 +20,8 @@
 (defnc Strategy [{:keys [strategy on-paint]}]
   (let [percentages (hooks/use-memo [strategy] (percent-summary strategy))
         summary (hooks/use-memo [strategy] (abbrv-strat strategy action-spec/label))]
-    (d/div {:class-name (css :flex :flex-col :min-w-0 :gap-3 {:overflow-wrap "anywhere"})}
+    (d/div {:class-name (css :flex :flex-col :min-w-0 :gap-3 {:overflow-wrap "anywhere"}
+                             [:narrow {:display "contents"}])}
       (d/div {:class-name (css :flex :flex-col :w-full :p-0.5)}
         ($ ActionLegend)
         ($ CardChart {:strategy strategy :on-paint on-paint})

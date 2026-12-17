@@ -6,7 +6,7 @@
 
 (defnc StrategySummary [{:keys [strat-text]}]
   (d/div {:class-name (css :shadow-md :text-shadow-sm :p-4 :rounded-lg :flex :flex-col :border :border-black :h-fit :w-full
-                          [:narrow :gap-3])}
+                          [:narrow :gap-3 {:order 1}])}
     (map-indexed
       (fn [idx line]
         (d/div {:key idx :class-name (css :flex :items-center :mb-4 [:narrow :mb-0 :gap-2])}
