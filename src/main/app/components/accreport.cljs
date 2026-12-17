@@ -2,14 +2,11 @@
   (:require [helix.core :refer [defnc $]]
             [helix.hooks :as hooks]
             [helix.dom :as d]
-            [clojure.set :as set]
             [shadow.css :refer [css]]
             [app.components.percentgauge :refer [PercentGauge]]
-            [app.components.cardchart :refer [PureChart]]
+            [app.components.cardchart :refer [CardChart]]
             [app.components.freqchart :refer [FreqBar]]
-            [app.utils.strategy :refer [strat-accuracy percent-summary diff-summary all-fold abbrv-range]]))
-
-(def all-hands (set (keys all-fold)))
+            [app.utils.strategy :refer [strat-accuracy percent-summary diff-summary abbrv-range]]))
 
 (def ^:private report-button
   (css :rounded-md :bg-charcoal :text-white
@@ -29,8 +26,7 @@
                  (let [diff (diff-summary guess answer)]
                    {:mistakes (mapv first (filter #(<= 2 (second %) 5) diff))
                     :blunders (mapv first (filter #(> (second %) 5) diff))}))
-        highlighted (get results (or hovered selected))
-        hidelist (if (seq highlighted) (set/difference all-hands (set highlighted)) #{})]
+        highlighted (get results (or hovered selected))]
     (hooks/use-layout-effect
      :once
      (let [el (.-current dialog)]
@@ -107,4 +103,4 @@
                                      ["Answer" answer (css {:grid-area "answer" :order 3})]]]
           (d/section {:key title :aria-label title :class-name (str area " " (css [:desktop :m-2 {:width "50%" :height "50%"}]))}
             (d/h3 {:class-name (str compact-label " " (css :mb-1.5 :text-lg :font-semibold))} title)
-            ($ PureChart {:strategy strategy :hidelist hidelist})))))))
+            ($ CardChart {:strategy strategy :highlighted highlighted})))))))

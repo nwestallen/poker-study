@@ -49,6 +49,57 @@
   (doseq [[value expected] [["-3" 0] ["100" 12] ["2.1" 12] ["bad" 12] ["" 12]]]
     (is (= expected (:at (replay (str heads-up "&at=" value)))))))
 
+(deftest export-a-decision
+  (let [settings "&depth=90&ante=0.2&bba=1&title=Call+%26+raise&strategy=0,2500,7500,0:AA"
+        full (spot (str heads-up settings "&at=5"))
+        decision (postflop/through-position full (postflop/table-state full))
+        params (postflop/to-params decision (strategy/encode-strategy (:strategy decision)))
+        entered (spot (str "tablesize=2&preflop_actions=R3-C&board=AsTh3s&flop_actions=X-B2" settings))]
+    (is (= (dissoc entered :at) decision))
+    (is (= entered (postflop/from-params params)))
+    (is (not-any? #(.has params %) ["at" "turn_actions" "river_actions"]))
+    (is (= [:BB 5] ((juxt :last-actor :last-step) (postflop/table-state decision))))))
+
+(deftest export-every-position
+  (doseq [query [heads-up river-spot
+                 "tablesize=2&depth=3&preflop_actions=RAI-C&board=AsTh3s8c2c"
+                 "tablesize=2&preflop_actions=R3-C&board=AsTh3s8c&turn_actions=B2-C"
+                 "tablesize=3&actions=F+R2.5+C&ante=0.1"
+                 "tablesize=2&pot=7.5&actions=X-B2"]]
+    (let [full (spot query)
+          hand (postflop/timeline full)]
+      (is (nil? (:error hand)))
+      (doseq [[at state] (map-indexed vector (:states hand))]
+        (let [decision (postflop/through-position full (postflop/table-state hand at))
+              restored (postflop/from-params (postflop/to-params decision ""))
+              table (postflop/table-state restored)]
+          (is (= state (select-keys table (keys state))))
+          (is (= [nil at (:active-seat state)] ((juxt :error :last-step :last-actor) table))))))))
+
+(deftest export-boundaries
+  (doseq [[query expected]
+          [["tablesize=2&pot=7.5&board=AsTh3s8c&flop_actions=X-B2-C&at=0"
+            "tablesize=2&pot=7.5"]
+           ["tablesize=2&pot=0&board=AsTh3s8c&flop_actions=X-B2-C&at=1"
+            "tablesize=2&pot=0&board=AsTh3s"]
+           ["tablesize=2&pot=7.5&board=AsTh3s8c&flop_actions=X-R2-C&at=3"
+            "tablesize=2&pot=7.5&board=AsTh3s&flop_actions=X-R2"]
+           ["board=AsTh3s8c2c&at=0" ""]
+           ["board=AsTh3s8c2c&at=2" "board=AsTh3s8c"]
+           ["tablesize=2&preflop_actions=R3-C&board=AsTh3s8c&flop_actions=X-B2-X&at=99"
+            "tablesize=2&preflop_actions=R3-C&board=AsTh3s&flop_actions=X-B2"]
+           ["tablesize=2&pot=10&flop_actions=X-B2&at=1" "tablesize=2&pot=10&flop_actions=X"]]]
+    (let [full (spot query)
+          decision (postflop/through-position full (postflop/table-state full))]
+      (is (= (dissoc (spot expected) :at) decision)))))
+
+(deftest editing-table-settings
+  (let [settings (juxt :table-size :stack-size)
+        cleared (assoc (spot heads-up) :table-size "" :stack-size "")
+        params (postflop/to-params cleared "")]
+    (is (= ["" ""] (settings (postflop/from-params params))))
+    (is (= ["9" "150"] (settings (spot ""))))))
+
 (deftest replay-boundaries
   (testing "All-in runouts still have three separate deals"
     (let [hand (postflop/timeline (spot "tablesize=2&depth=3&preflop_actions=AI-C&board=AsTh3s8c2c"))]

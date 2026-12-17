@@ -2,6 +2,25 @@
   (:require [cljs.test :refer-macros [deftest is testing]]
             [app.utils.strategy :as strategy]))
 
+(deftest brush-height
+  (let [mix {:allin 10 :raise 20 :call 30 :fold 40}]
+    (is (= {:allin 1 :raise 2 :call 3 :fold 4} (strategy/brush-mix {:mix mix :height 10})))
+    (is (= mix (strategy/brush-mix {:mix mix :height 100})))
+    (is (= {:allin 5 :raise 10 :call 15 :fold 20} (strategy/brush-mix {:mix mix :height 50})))
+    (is (= {:allin 0 :raise 0 :call 0 :fold 0} (strategy/brush-mix {:mix mix :height 0})))
+    (is (= {:raise 5.61 :fold 27.39} (strategy/brush-mix {:mix {:raise 17 :fold 83} :height 33})))))
+
+(deftest adjust-mix
+  (let [mix {:allin 25 :raise 25 :call 25 :fold 25}]
+    (is (= [25 50 75] (strategy/mix-boundaries mix)))
+    (is (= [0 75 75] (strategy/mix-boundaries {:raise 75 :fold 25})))
+    (is (= {:allin 25 :raise 35 :call 15 :fold 25} (strategy/move-boundary mix 1 60)))
+    (is (= {:allin 80 :raise 0 :call 0 :fold 20} (strategy/move-boundary mix 0 80)))
+    (is (= {:allin 0 :raise 0 :call 0 :fold 100} (strategy/move-boundary mix 2 0)))
+    (is (= {:allin 100 :raise 0 :call 0 :fold 0} (strategy/move-boundary mix 0 100)))
+    (is (= {:allin 20 :raise 80 :call 0 :fold 0}
+           (strategy/move-boundary (assoc mix :raise 100) 0 20)))))
+
 (deftest reset-partial-guess
   (let [answer (assoc strategy/blank-strat
                       :AA {:raise 10 :call 23.33}

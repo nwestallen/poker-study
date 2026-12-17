@@ -298,6 +298,25 @@
 (defn mix-height [mix]
   (reduce + 0 (vals mix)))
 
+(defn brush-mix [{:keys [mix height]}]
+  (update-vals mix #(round-two (* % (/ height 100)))))
+
+(defn mix-boundaries [mix]
+  (->> (butlast actions)
+       (map #(get mix % 0))
+       (reductions +)
+       (map #(min 100 %))))
+
+(defn move-boundary [mix index value]
+  (let [bounds (map-indexed (fn [i bound]
+                              (cond
+                                (< i index) (min bound value)
+                                (> i index) (max bound value)
+                                :else value))
+                            (mix-boundaries mix))
+        edges (concat [0] bounds [100])]
+    (zipmap actions (map - (rest edges) edges))))
+
 (defn convert-fold [mix]
   (let [height (mix-height mix)]
     (if (pos? height) {:fold height} {})))

@@ -20,6 +20,15 @@
   (is (nil? (scenario/starting-pot "")))
   (is (= 0 (scenario/starting-pot "0"))))
 
+(deftest edit-a-scenario
+  (doseq [[encoded expected] [[nil strategy/all-fold] ["" strategy/blank-strat]]]
+    (let [spot {:table-size "" :stack-size "" :title "LJ & CO" :actions "F-R3-C"}
+          params (scenario/to-params spot encoded)
+          restored (scenario/from-params params)]
+      (is (= encoded (.get params "strategy")))
+      (is (= expected (:strategy restored)))
+      (is (= spot (select-keys restored (keys spot)))))))
+
 (deftest sharing-ante-settings
   (let [legacy (scenario/from-params (js/URLSearchParams.))
         encoded (scenario/to-params legacy "")]

@@ -7,6 +7,11 @@
 
 (def field (css :grid :gap-2 :min-w-0 {:align-content "start"}))
 
+(def button
+  (css :bg-slate :text-white :text-shadow-sm :font-bold :text-sm :px-2 :py-1 :rounded-md :shadow-md
+       [:hover :bg-sky-400 :cursor-pointer]
+       [:narrow :text-base {:min-height "2.75rem" :padding "0.4rem 0.85rem"}]))
+
 (def input
   (css :min-w-0 :text-black {:width "98%" :box-shadow "inset 0 0 3px black"}
        ["&[type=number]" :text-center]

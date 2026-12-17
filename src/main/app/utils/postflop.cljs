@@ -134,3 +134,13 @@
      (cond-> (assoc (states at) :at at :last-step last-step :streets streets
                     :last-actor (:active-seat (peek states)))
        error (assoc :error error)))))
+
+(defn through-position [{:keys [actions] :as spot} {:keys [at cards streets]}]
+  (let [dealt (take-while #(<= (:at %) at) streets)
+        prefix (fn [line {start :at history :history}]
+                 (let [n (min (count history) (- at start))]
+                   (str/join "-" (take n (str/split line #"-")))))]
+    (-> spot
+        (dissoc :at)
+        (assoc :board (apply str cards)
+               :actions (join-groups (map prefix (groups actions) dealt))))))

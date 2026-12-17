@@ -69,42 +69,10 @@
              :class-name (css :min-w-0 {:text-wrap "balance"} ["& > li" :text-center])}
         (steps history active-seat navigation at)))))
 
-(defn- arrow [label icon disabled? on-click]
-  (d/button {:type "button" :aria-label label :disabled disabled? :on-click on-click
-             :class-name (css :flex :items-center :justify-center :rounded :text-charcoal
-                              {:width "2.5rem" :height "2rem"}
-                              ["&:enabled:hover" :bg-gray-100 :cursor-pointer]
-                              ["&:disabled" {:opacity 0.25}])}
-    (d/svg {:width 18 :height 18 :viewBox "0 0 18 18" :aria-hidden true
-            :fill "none" :stroke "currentColor" :stroke-width 2 :stroke-linecap "round" :stroke-linejoin "round"}
-      (d/path {:d (case icon
-                    :first "M4 4v10M13 4l-5 5 5 5"
-                    :previous "M11 4l-5 5 5 5"
-                    :next "M7 4l5 5-5 5"
-                    :last "M14 4v10M5 4l5 5-5 5")}))))
-
-(defn- controls [{:keys [at last-step on-seek]}]
-  (d/div {:role "group" :aria-label "Replay controls"
-          :class-name (css :flex :justify-center :items-center :gap-1 :py-0.5 :border-b :border-gray-200)}
-    (arrow "Jump to start of hand" :first (zero? at) #(on-seek 0))
-    (arrow "Previous step" :previous (zero? at) #(on-seek (dec at)))
-    (d/span {:class-name (css :text-xs :font-medium :text-charcoal :text-center
-                              {:font-variant-numeric "tabular-nums" :min-width "3rem"})
-             :aria-live "polite"}
-      (str at " / " last-step))
-    (arrow "Next step" :next (= at last-step) #(on-seek (inc at)))
-    (arrow "Jump to end of hand" :last (= at last-step) #(on-seek last-step))))
-
-(defnc ActionHistory [{:keys [history streets active-seat at last-step last-actor on-seek]}]
-  (if (seq streets)
-    (let [navigation (when (and on-seek (pos? last-step)) {:at at :last-step last-step :on-seek on-seek})]
-      (d/div {:role "group" :aria-label "Action sequence"}
-        (when navigation (controls navigation))
-        (map-indexed (fn [i street]
-                       (street-row street (when (= i (dec (count streets))) last-actor) navigation))
-                     streets)))
-    (when (seq history)
-      (d/ol {:aria-label "Action sequence" :role "list"
-             :class-name (css :text-center :text-xs :p-1 :border-b :border-gray-200
-                              {:text-wrap "balance"})}
-        (steps history active-seat nil 0)))))
+(defnc ActionHistory [{:keys [table on-seek]}]
+  (let [{:keys [streets at last-step last-actor]} table
+        navigation (when on-seek {:at at :last-step last-step :on-seek on-seek})]
+    (<>
+     (map-indexed (fn [i street]
+                    (street-row street (when (= i (dec (count streets))) last-actor) navigation))
+                  streets))))

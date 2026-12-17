@@ -74,36 +74,43 @@ the command line; the browser must be open at :8080 to evaluate CLJS expressions
 
 ## Architecture
 
-Three pages, routed by react-router-dom in `app.core`:
-- `/` → `RangeTest` (`components/rangetest.cljs`) — quiz yourself against an answer.
-- `/create` → `Creator` (`components/creator.cljs`) — paint and share a strategy.
-- `/postflop` → `Postflop` (`components/postflop.cljs`) — build and replay a hand across streets.
+React Router defines two routes in `app.core`.
 
-Create and Postflop own their editor state, URL updates and sharing independently.
-They reuse the same layout, table, settings and range components. Board input
-and the replay cursor belong to the Postflop page.
+- `/` renders `RangeTest`, a static scenario and an interactive strategy quiz.
+- `/editor` renders `Editor`, a hand replayer and strategy editor.
 
-Test and Create pass React Router's search params to `app.utils.scenario`. Creator edits
-the full-precision scenario in React state and publishes its share params with a
-router replacement. Its share button uses those same params. Replacements carry
-the editor key in router state so painting preserves the brush and unsubmitted
-action text. Navigating to another scenario initializes a new editor. For URLs
-with a fragment, Creator supplies both the search and hash to `navigate`.
-Test keeps its guess local. Painting distributes a hand’s original weight across
-the actions in the brush. Clear restores the fold guess at that same weight.
+Both pages use `StudyLayout` and own their title and URL handling. The
+`Scenario` component renders the action history and table from a table state.
+`HandReplayer` adds playback controls, seeking, table settings and the action
+and board form. The `Strategy` component renders a chart and its summary.
+`StrategyEditor` and `StrategyTest` supply their own painting behavior and
+controls. These components accept data and callbacks without a router.
+
+Editor reads its scenario and answer from the query. React Router replaces
+the query synchronously on edits so controlled inputs keep their caret.
+Each pointer move writes all the hands it crosses together. The brush and
+unsubmitted inputs stay in React state. Frequencies use the URL precision
+of 0.01 percentage points. Test stores the guess locally. Painting distributes
+a hand’s original weight across the actions in the brush. Clear restores a
+fold guess at that same weight.
 
 `app.utils.postflop` extends the scenario with a compact `board` and separate
 `preflop_actions`, `flop_actions`, `turn_actions` and `river_actions` query
 parameters. The editor accepts action codes separated by street with slashes
-or inline deals. Postflop links reopen the editor and omit the
-default all-fold grid. The shared range editor still works in 169 hand classes.
+or inline deals. Links omit the default all-fold grid. The range editor
+uses 169 hand classes.
 
-Postflop memoizes a vector of table states for the submitted hand. The optional
+Editor memoizes a vector of table states for the submitted hand. The optional
 `at` parameter indexes that vector. Zero is the opening position. Each accepted
 action and each board deal adds one position, including deals with no betting.
 Missing or malformed indices select the end and integers are clamped to the
 valid range. Seeking keeps all actions and board cards in the URL. Submitting
 the action and board form returns to the end.
+
+The Test URL button copies a link to `/`. `through-position` keeps the title,
+answer, settings, visible board and actions through the selected step. It
+omits `at` and all later actions and cards. Opening a full hand with `at` on
+Test applies the same truncation before rendering.
 
 ### The strategy data model (`app.utils.strategy`)
 
@@ -152,10 +159,10 @@ valid position with an `:error`. See the README for the action notation.
 The table's `ActionHistory` uses the replay's `:history` vector. Each
 accepted action records the seat, action and total street bet at that point,
 before any unmatched chips are returned. A call with nothing to match is a check.
-The view appends the active seat when betting is still open. In Postflop the
+The view appends the active seat when betting is still open. In Editor the
 full street rows stay visible while seeking. A street heading selects its
 opening state and a tile selects the state after its action. The pending seat
-tile appears only at the end. Test and Create keep their read-only histories.
+tile appears only at the end. Test shows a read-only history.
 
 The center chip stack and its label show only `:collected-pot`, which includes
 paid antes and bets from earlier streets. Current wagers stay at the seats.
@@ -166,7 +173,7 @@ earlier streets add no actions or chips. A board without preflop history starts
 with the supplied pot or zero. An explicit starting pot makes the first action
 group the flop. A partially played street must close before the next deal.
 
-`app.utils.scenario/table-state` parses the settings for both Create and Test. Preflop
+`app.utils.scenario` parses table settings for Editor and Test. Preflop
 antes go directly into the pot and reduce each payer’s available stack. With
 individual antes, each seat pays its ante before its blind. With a big blind
 ante, the big blind posts the live blind first and pays the ante from what remains.
@@ -178,19 +185,21 @@ The table labels show the full amounts. Each stack uses up to 256 chip images.
 
 ### Components (`app.components.*`)
 
-Helix `defnc` components. Grouped roughly: the strategy grid + painting
-(`paintchart`, `paintchart`/`cardchart`, `mixslider`, `mixbuttons`, `actionbar`),
-the table visualization (`pokertable`, `portraitpokertable`, `felt`, `cards`), forms
-(`rangeform`, `actionform`, `postflopform`, `tableform`), charts (`rechart`, `freqchart`,
-`actionpie`, `percentgauge`), and reporting (`strategysummary`,
-`accreport`). Action-aware components iterate `app.utils.strategy/actions` +
-the `app.styles.actions` spec rather than hardcoding raise/call/fold. `mixbuttons`
-renders one styled checkbox per action (min one, max two checked); the checked
-pair selects which two actions the preset pies mix between. `MixSlider` renders one boundary
-thumb between each pair of adjacent actions; a mix is recovered from the
-cumulative boundary positions. `TableContainer` (pokertable) supports a variable number of seats,
-parametrically spaced. Both orientations use `Bet` and `BoardAndPot` from
-`app.components.felt`.
+`Strategy` combines `ActionLegend`, `CardChart`, `ActionBar` and `StrategySummary`.
+`CardSquare` renders a single mix, including the brush preview. `CardChart`
+uses the canonical hand order and accepts optional `:highlighted` hands.
+Only a chart with an `:on-paint` callback handles pointer gestures or shows
+painting hover styles. Each callback receives the hands crossed since the
+last pointer event. The accuracy report uses read-only charts.
+
+`EditorBrush` edits a mix and range height. Editor uses `brush-mix` for both
+the preview and painting. `TestBrush` edits a mix and includes `MixButtons`
+for presets. Test preserves each hand’s original weight when painting.
+Both panels use `ActionInputs` and `MixSlider`. The slider adjusts cumulative
+boundaries between actions in `app.utils.strategy/actions` order.
+
+`PokerTable` spaces a variable number of seats around the felt. Both
+orientations use `Bet` and `BoardAndPot` from `app.components.felt`.
 
 ## Source layout
 

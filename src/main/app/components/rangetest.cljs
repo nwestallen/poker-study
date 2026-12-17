@@ -1,47 +1,28 @@
 (ns app.components.rangetest
-  (:require [helix.core :refer [defnc $ <>]]
+  (:require [helix.core :refer [defnc $]]
             [helix.hooks :as hooks]
             [helix.dom :as d]
+            ["react-router-dom" :as router]
             [shadow.css :refer [css]]
+            [app.components.scenario :refer [Scenario]]
+            [app.components.strategytest :refer [StrategyTest]]
             [app.components.studylayout :refer [StudyLayout]]
-            [app.components.paintchart :refer [Paintchart]]
-            [app.components.accreport :refer [AccReport]]
-            [app.components.pokertable :refer [TableContainer]]
-            [app.components.strategysummary :refer [StrategySummary]]
-            [app.components.mixslider :refer [PaintControls]]
-            [app.components.mixbuttons :refer [MixButtons]]
-            [app.styles.actions :as action-spec]
-            [app.utils.scenario :as scenario]
-            [app.utils.strategy :refer [abbrv-strat keep-heights paint-quiz-hand]]
-            ["react-router-dom" :as router]))
+            [app.utils.postflop :as postflop]))
 
-(defnc Quiz [{:keys [spot]}]
-  (let [{:keys [title] answer :strategy} spot
-        [strategy set-strategy!] (hooks/use-state #(keep-heights answer))
-        [show-an set-show-an!] (hooks/use-state false)
-        [mix set-mix!] (hooks/use-state {:allin 25, :raise 25, :call 25, :fold 25})
-        strat-text (hooks/use-memo [strategy] (abbrv-strat strategy action-spec/label))]
-    (<>
-     ($ StudyLayout
-        {:scenario
-         (<>
-          (d/h2 {:class-name (css :font-bold :text-2xl :my-2 :ml-2 :text-shadow-md
-                                  [:narrow :m-0 {:overflow-wrap "anywhere"}])} (if (seq title) title "Range Test"))
-          ($ TableContainer {:table (scenario/table-state spot)}))
-         :chart ($ Paintchart {:strategy strategy :on-paint #(set-strategy! paint-quiz-hand answer % mix)})
-         :paint (<> ($ PaintControls {:mix mix :set-mix set-mix! :update mix})
-                    ($ MixButtons {:set-mix! set-mix!}))
-         :buttons (<>
-                   (d/button {:type "button" :on-click #(set-show-an! true)} "Submit")
-                   (d/button {:type "button" :on-click #(set-strategy! (keep-heights answer))} "Clear"))
-         :summary ($ StrategySummary {:strat-text strat-text})})
-
-     (when show-an
-       ($ AccReport {:guess strategy :answer answer :on-close #(set-show-an! false)
-                     :set-strategy! set-strategy!})))))
+(defn- test-table [spot]
+  (let [table (postflop/table-state spot)]
+    (if (some? (:at spot))
+      (postflop/table-state (postflop/through-position spot table))
+      table)))
 
 (defnc RangeTest []
-  (let [[params] (router/useSearchParams)
-        location (router/useLocation)
-        spot (hooks/use-memo [params] (scenario/from-params params))]
-    ($ Quiz {:key (.-key location) :spot spot})))
+  (let [location (router/useLocation)
+        query (.-search location)
+        spot (hooks/use-memo [query] (postflop/from-params (js/URLSearchParams. query)))
+        table (hooks/use-memo [spot] (test-table spot))]
+    ($ StudyLayout
+      (d/header
+        (d/h2 {:class-name (css :font-bold :text-2xl :text-shadow-md {:overflow-wrap "anywhere"})}
+          (or (not-empty (:title spot)) "Range Test")))
+      ($ Scenario {:table table})
+      ($ StrategyTest {:key (.-key location) :answer (:strategy spot)}))))

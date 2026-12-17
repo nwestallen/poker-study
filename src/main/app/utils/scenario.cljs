@@ -15,11 +15,12 @@
 
 (defn to-params [{:keys [actions table-size stack-size collected-pot ante big-blind-ante? title]} encoded]
   (let [params (js/URLSearchParams.)]
-    (.set params "strategy" encoded)
-    (doseq [[k v] [["actions" actions] ["tablesize" table-size] ["depth" stack-size]
-                   ["pot" collected-pot] ["ante" ante] ["bba" (when big-blind-ante? "1")]
-                   ["title" title]]
-            :when (not (str/blank? v))]
+    (when (some? encoded) (.set params "strategy" encoded))
+    (when (seq actions) (.set params "actions" actions))
+    (when (some? table-size) (.set params "tablesize" table-size))
+    (when (some? stack-size) (.set params "depth" stack-size))
+    (doseq [[k v] [["pot" collected-pot] ["ante" ante] ["bba" (when big-blind-ante? "1")] ["title" title]]
+            :when (seq v)]
       (.set params k v))
     params))
 
