@@ -12,8 +12,10 @@
             [app.utils.strategy :refer [encode-strategy]]))
 
 (defn- use-table [spot]
-  (let [{:keys [actions board hole-cards table-size stack-size stack-overrides collected-pot ante big-blind-ante? at]} spot
-        hand (hooks/use-memo [actions board hole-cards table-size stack-size stack-overrides collected-pot ante big-blind-ante?]
+  (let [{:keys [actions board hole-cards awards table-size stack-size stack-overrides
+                small-blind collected-pot ante big-blind-ante? at]} spot
+        hand (hooks/use-memo [actions board hole-cards awards table-size stack-size stack-overrides
+                              small-blind collected-pot ante big-blind-ante?]
                (postflop/timeline spot))]
     (hooks/use-memo [hand at] (postflop/table-state hand at))))
 

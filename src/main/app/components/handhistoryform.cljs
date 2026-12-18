@@ -52,10 +52,11 @@
 
 (defnc HoleCardInput [{:keys [seat active? hand on-change]}]
   {:helix/features {:fast-refresh true}}
-  (let [{:keys [cards face-down?]} hand
+  (let [{:keys [cards face-down? showdown?]} hand
         empty? (str/blank? cards)
+        hidden? (or empty? face-down? showdown?)
         label (str (name seat) " hole cards")
-        toggle (str (if (or empty? face-down?) "Show " "Hide ") label)]
+        toggle (str (if hidden? "Show " "Hide ") label (when showdown? " throughout replay"))]
     (d/div {:class [(css :relative :min-w-0 :rounded)
                     (if active? (css :bg-red) (css :bg-blue))]}
       (d/label {:class-name (css :grid)}
@@ -71,12 +72,12 @@
                                   [:narrow :w-9 :h-9]
                                   [:enabled-hover :cursor-pointer :bg-slate]
                                   [:disabled :opacity-50])
-                 :on-click #(on-change (update hand :face-down? not))}
+                 :on-click #(on-change (if showdown? (dissoc hand :showdown?) (update hand :face-down? not)))}
         (d/svg {:width 18 :height 18 :viewBox "0 0 24 24" :fill "none" :stroke "currentColor"
                 :stroke-width 2 :stroke-linecap "round" :aria-hidden true}
           (d/path {:d "M2 12Q12 -2 22 12Q12 26 2 12Z"})
           (d/circle {:cx 12 :cy 12 :r 3})
-          (when (or empty? face-down?)
+          (when hidden?
             (d/path {:d "M3 3L21 21"})))))))
 
 (defnc HandHistoryForm [{:keys [value seats active-seat on-submit]}]

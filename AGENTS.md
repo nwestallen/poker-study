@@ -169,6 +169,21 @@ and Test URL.
 - Validate seated pairs against one another and the full board. Preserve
   submitted pairs for seats outside the current table.
 
+### Hand histories
+
+`HandImport` submits one English PokerStars no-limit Hold’em hand to
+`app.utils.pokerstars/parse`. The parser maps player names to positions, converts
+amounts to BB and checks the recorded actions against `postflop/timeline`.
+Only a valid hand replaces the table settings and hand fields. Player names
+and raw text stay out of links.
+
+- `sb` sets the small blind when it differs from 0.5 BB. `BTN_showdown=1`
+  reveals a pair at showdown. Dealt cards start visible and mucked cards
+  stay hidden.
+- `BTN_won` and similar fields record net collections in `:awards`. Changing
+  cards, actions or table settings clears recorded payouts. Test links omit
+  collections and unrevealed cards before the result.
+
 ### Betting and pots
 
 `app.utils.tablelogic/opening-states` takes ordered seats, a shared depth or
@@ -180,7 +195,7 @@ The README lists the action notation.
 - An omitted pot starts preflop with blinds. An explicit `pot`, including zero,
   starts on the flop with empty bets and action left of the button. Skipped
   streets add no chips or actions. A board without preflop history starts with
-  zero chips unless a pot was supplied.
+  zero chips unless a pot was supplied or the forced bets closed the action.
 - Individual antes come out before blinds. For a big blind ante, post the live
   blind first and pay the ante from the remaining stack. A short big blind
   still requires a full blind to call while two or more seats can bet. A lone
@@ -193,6 +208,12 @@ The README lists the action notation.
   before returning unmatched chips. A call with nothing to match is a check.
   An invalid action leaves the last valid position with an `:error`. A started
   betting round must close before the next deal.
+- A street's closing state records uncalled chips in `:returned`. Cumulative
+  `:contributions` determine side pots. A starting pot or big blind ante goes
+  into the main pot.
+- `app.utils.resolution/settle` adds `:result` to the final step after a fold
+  win or closed river. It credits winners and clears the pot. If live hands
+  are unknown and no payouts were recorded, the pot stays on the table.
 - Round replay arithmetic to 15 significant digits to protect minimum raises
   from floating-point noise. Show full amounts and cap each stack at 256 chip
   images.

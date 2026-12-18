@@ -8,6 +8,7 @@
             [app.components.tableform :refer [TableForm]]
             [app.components.amountform :refer [AnteForm]]
             [app.components.handhistoryform :refer [HandHistoryForm]]
+            [app.components.handimport :refer [HandImport]]
             [app.utils.postflop :as postflop]
             [app.utils.scenario :as scenario]))
 
@@ -40,26 +41,34 @@
   {:helix/features {:fast-refresh true}}
   (let [{:keys [table-size stack-overrides collected-pot ante big-blind-ante?]} spot
         {:keys [at last-step seats active-seat hole-cards cards]} table
+        replayer (hooks/use-ref nil)
+        [imports set-imports!] (hooks/use-state 0)
         hand (hooks/use-memo [(:actions spot) (:board spot) (:hole-cards spot) collected-pot]
                (postflop/hand-input spot))
+        change-settings! #(on-change (assoc % :awards nil))
+        import! (fn [imported]
+                  (set-imports! inc)
+                  (on-change imported)
+                  (.scrollIntoView @replayer))
         submit! (fn [draft]
                   (let [{:keys [error] :as parsed} (postflop/parse-hand spot draft)]
                     (when-not error (on-change (assoc parsed :at nil)))
                     error))
         seek! (when (pos? last-step) #(on-change {:at %}))]
-    (d/section {:aria-label "Hand replayer"
+    (d/section {:aria-label "Hand replayer" :ref replayer
                 :class-name (css :flex :flex-col :min-w-0 :gap-4 [:narrow :gap-3])}
       ($ Scenario {:table table :on-seek seek!
                    :on-stack-change (fn [seat amount]
-                                      (on-change {:stack-overrides (assoc stack-overrides seat amount)}))}
+                                      (change-settings! {:stack-overrides (assoc stack-overrides seat amount)}))}
         (when seek!
           ($ PlaybackControls {:at at :last-step last-step :on-seek seek!})))
       ($ MadeHands {:seats seats :hole-cards hole-cards :board cards})
       (d/div {:class-name (css :grid :grid-cols-2 :gap-3)}
-        ($ TableForm {:size table-size :on-change #(on-change {:table-size %})})
+        ($ TableForm {:size table-size :on-change #(change-settings! {:table-size %})})
         ($ AnteForm {:value (if (js/Number.isFinite ante) ante "") :big-blind-ante? big-blind-ante?
                      :disabled? (some? collected-pot)
-                     :on-change #(on-change {:ante (scenario/amount %)})
-                     :on-mode-change #(on-change {:big-blind-ante? %})}))
-      ($ HandHistoryForm {:key (pr-str hand) :value hand :seats seats
-                          :active-seat active-seat :on-submit submit!}))))
+                     :on-change #(change-settings! {:ante (scenario/amount %)})
+                     :on-mode-change #(change-settings! {:big-blind-ante? %})}))
+      ($ HandHistoryForm {:key (pr-str [imports hand]) :value hand :seats seats
+                          :active-seat active-seat :on-submit submit!})
+      ($ HandImport {:on-import import!}))))

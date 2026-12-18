@@ -6,7 +6,10 @@
                       cider.nrepl/cider-middleware]}
 
  :builds
- {:app {:target :browser
+ {:test {:target :node-script
+         :output-to "target/tests.js"
+         :main app.test-runner/-main}
+  :app {:target :browser
         :output-dir "docs/js"
         :modules {:main {:init-fn app.core/init}}
         :devtools {:reload-strategy :full
