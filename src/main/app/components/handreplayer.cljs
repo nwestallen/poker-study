@@ -3,6 +3,7 @@
             [helix.dom :as d]
             [shadow.css :refer [css]]
             [app.components.scenario :refer [Scenario]]
+            [app.components.madehands :refer [MadeHands]]
             [app.components.tableform :refer [TableForm]]
             [app.components.amountform :refer [AnteForm]]
             [app.components.handhistoryform :refer [HandHistoryForm]]
@@ -36,7 +37,7 @@
 
 (defnc HandReplayer [{:keys [spot table on-change]}]
   (let [{:keys [table-size stack-overrides collected-pot ante big-blind-ante?]} spot
-        {:keys [at last-step seats active-seat]} table
+        {:keys [at last-step seats active-seat hole-cards cards]} table
         hand (postflop/hand-input spot)
         submit! (fn [draft]
                   (let [{:keys [error] :as parsed} (postflop/parse-hand spot draft)]
@@ -51,6 +52,7 @@
                                       (on-change {:stack-overrides (assoc stack-overrides seat amount)}))}
         (when seek!
           ($ PlaybackControls {:at at :last-step last-step :on-seek seek!})))
+      ($ MadeHands {:seats seats :hole-cards hole-cards :board cards})
       (d/div {:class-name (css :grid :grid-cols-2 :gap-3)}
         ($ TableForm {:size table-size :on-change #(on-change {:table-size %})})
         ($ AnteForm {:value ante :big-blind-ante? big-blind-ante?

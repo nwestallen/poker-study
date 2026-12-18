@@ -109,6 +109,11 @@ table. The timeline stores one `:hole-cards` map for the whole hand.
 seats have two visible card codes or `[nil nil]` for hidden and unassigned
 hands. Rewinding restores the original pair and visibility.
 
+In Editor, `MadeHands` uses the selected table state's `:hole-cards` and `:cards`.
+From the flop onward, `app.utils.hand/best-hand` passes each visible pair and
+the board directly to `poker-hand-evaluator`. The label uses the five cards
+the evaluator selected, which can include the entire board.
+
 Editor memoizes a vector of table states for the submitted hand. The optional
 `at` parameter indexes that vector. Zero is the opening position. Each accepted
 action and each board deal adds one position, including deals with no betting.
