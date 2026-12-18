@@ -1,6 +1,7 @@
 (ns app.components.handreplayer
   (:require [helix.core :refer [defnc $]]
             [helix.dom :as d]
+            [helix.hooks :as hooks]
             [shadow.css :refer [css]]
             [app.components.scenario :refer [Scenario]]
             [app.components.madehands :refer [MadeHands]]
@@ -36,9 +37,11 @@
     (arrow "Jump to end of hand" :last (= at last-step) #(on-seek last-step))))
 
 (defnc HandReplayer [{:keys [spot table on-change]}]
+  {:helix/features {:fast-refresh true}}
   (let [{:keys [table-size stack-overrides collected-pot ante big-blind-ante?]} spot
         {:keys [at last-step seats active-seat hole-cards cards]} table
-        hand (postflop/hand-input spot)
+        hand (hooks/use-memo [(:actions spot) (:board spot) (:hole-cards spot) collected-pot]
+               (postflop/hand-input spot))
         submit! (fn [draft]
                   (let [{:keys [error] :as parsed} (postflop/parse-hand spot draft)]
                     (when-not error (on-change (assoc parsed :at nil)))
@@ -47,7 +50,6 @@
     (d/section {:aria-label "Hand replayer"
                 :class-name (css :flex :flex-col :min-w-0 :gap-4 [:narrow :gap-3])}
       ($ Scenario {:table table :on-seek seek!
-                   :starting-stacks (scenario/starting-stacks spot)
                    :on-stack-change (fn [seat amount]
                                       (on-change {:stack-overrides (assoc stack-overrides seat amount)}))}
         (when seek!
@@ -55,9 +57,9 @@
       ($ MadeHands {:seats seats :hole-cards hole-cards :board cards})
       (d/div {:class-name (css :grid :grid-cols-2 :gap-3)}
         ($ TableForm {:size table-size :on-change #(on-change {:table-size %})})
-        ($ AnteForm {:value ante :big-blind-ante? big-blind-ante?
-                     :disabled? (some? (scenario/starting-pot collected-pot))
-                     :on-change #(on-change {:ante %})
+        ($ AnteForm {:value (if (js/Number.isFinite ante) ante "") :big-blind-ante? big-blind-ante?
+                     :disabled? (some? collected-pot)
+                     :on-change #(on-change {:ante (scenario/amount %)})
                      :on-mode-change #(on-change {:big-blind-ante? %})}))
       ($ HandHistoryForm {:key (pr-str hand) :value hand :seats seats
                           :active-seat active-seat :on-submit submit!}))))

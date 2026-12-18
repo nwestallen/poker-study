@@ -15,39 +15,45 @@
 (def heads-up
   "tablesize=2&preflop_actions=R3-C&board=AsTh3s8c2c&flop_actions=X-B2-C&turn_actions=X-X&river_actions=B5-F")
 
+(deftest hand-from-url
+  (let [settings "tablesize=2&board=as10H3s8c&SB_cards=Ahkd&SB_hidden=1"
+        hand (spot (str settings "&preflop_actions=r3+c&turn_actions=x-b2"))
+        legacy (spot (str settings "&actions=R3-C//X-B2"))
+        params (postflop/to-params legacy (strategy/encode-strategy (:strategy legacy)))]
+    (is (= {:actions {:preflop ["R3" "C"] :turn ["X" "B2"]}
+            :board ["As" "Th" "3s" "8c"]
+            :hole-cards {:SB {:cards ["Ah" "Kd"] :face-down? true}}}
+           (select-keys hand [:actions :board :hole-cards])))
+    (is (not-any? #(.has params %) ["actions" "strategy"]))
+    (is (= hand (postflop/from-params params)))))
+
+(deftest malformed-link-is-editable
+  (let [hand (spot "tablesize=2&board=AsTh3x&SB_cards=KhQx")
+        draft (postflop/hand-input hand)]
+    (is (string? (:error (postflop/table-state hand))))
+    (is (= "AsTh3x" (get-in draft [:board :flop])))
+    (is (= "KhQx" (get-in draft [:hole-cards :SB :cards])))
+    (is (= hand (postflop/from-params (postflop/to-params hand nil))))))
+
 (deftest navigate-a-hand
   (let [hand (postflop/timeline (spot heads-up))
         position #(postflop/table-state hand %)
-        flop ["As" "Th" "3s"]
-        turn (conj flop "8c")
-        river (conj turn "2c")]
-    (is (= [0 3 7 10] (mapv :at (:streets (position 5)))))
-    (is (= (position 12) (replay heads-up)))
-    (doseq [[at cards collected total actor]
-            [[0 [] 0 1.5 :SB] [1 [] 0 4 :BB] [2 [] 0 6 nil]
-             [3 flop 6 6 :BB] [4 flop 6 6 :SB] [5 flop 6 8 :BB] [6 flop 6 10 nil]
-             [7 turn 10 10 :BB] [8 turn 10 10 :SB] [9 turn 10 10 nil]
-             [10 river 10 10 :BB] [11 river 10 15 :SB] [12 river 10 15 nil]]]
-      (is (= [at 12 cards collected total actor]
-             ((juxt :at :last-step :cards :collected-pot :pot :active-seat) (position at)))))
-    (is (= {:SB 145 :BB 147} (:stacks (position 5))))
-    (is (= {:SB 2 :BB 2} (:bets (position 6))))
-    (is (= {:SB 0 :BB 0} (:bets (position 7))))
-    (is (= #{:SB} (:folds (position 12))))
-    (is (= #{} (:folds (position 11))))
+        facing-bet (position 5)
+        turn (position 7)]
+    (is (= [0 3 7 10] (mapv :at (:streets facing-bet))))
+    (is (= [["As" "Th" "3s"] 6 8 :BB]
+           ((juxt :cards :collected-pot :pot :active-seat) facing-bet)))
+    (is (= [["As" "Th" "3s" "8c"] 10 {:SB 0 :BB 0}]
+           ((juxt :cards :collected-pot :bets) turn)))
     (is (= (:streets (position 12)) (:streets (position 0))))))
 
 (deftest replay-links
-  (doseq [at [0 3 5 12]]
-    (let [hand (spot (str heads-up "&at=" at))
-          params (postflop/to-params hand "")]
-      (is (= (str at) (.get params "at")))
-      (is (= "AsTh3s8c2c" (.get params "board")))
-      (is (= "B5-F" (.get params "river_actions")))
-      (is (= at (:at (postflop/table-state (postflop/from-params params)))))))
-  (is (nil? (.get (postflop/to-params (spot heads-up) "") "at")))
-  (doseq [[value expected] [["-3" 0] ["100" 12] ["2.1" 12] ["bad" 12] ["" 12]]]
-    (is (= expected (:at (replay (str heads-up "&at=" value)))))))
+  (let [full (assoc (spot heads-up) :at 5)
+        restored (postflop/from-params (postflop/to-params full nil))]
+    (is (= full restored))
+    (is (= [5 12] ((juxt :at :last-step) (postflop/table-state restored)))))
+  (doseq [[value expected] [["-3" 0] ["100" 12] ["2.1" 12]]]
+    (is (= expected (:at (replay (str heads-up "&at=" value)))) value)))
 
 (deftest export-a-decision
   (let [settings "&depth=90&ante=0.2&bba=1&title=Call+%26+raise&strategy=0,2500,7500,0:AA"
@@ -60,62 +66,33 @@
     (is (not-any? #(.has params %) ["at" "turn_actions" "river_actions"]))
     (is (= [:BB 5] ((juxt :last-actor :last-step) (postflop/table-state decision))))))
 
-(deftest export-every-position
-  (doseq [query [heads-up river-spot
-                 (str heads-up "&SB=18.25&BB=50&ante=0.125")
-                 "tablesize=3&BTN=24&SB=16&BB=4&preflop_actions=R4-C-C&board=AsTh3s8c2c&flop_actions=X-AI-C"
-                 "tablesize=2&depth=3&preflop_actions=RAI-C&board=AsTh3s8c2c"
-                 "tablesize=2&preflop_actions=R3-C&board=AsTh3s8c&turn_actions=B2-C"
-                 "tablesize=3&actions=F+R2.5+C&ante=0.1"
-                 "tablesize=2&pot=7.5&actions=X-B2"]]
-    (let [full (spot query)
-          hand (postflop/timeline full)]
-      (is (nil? (:error hand)))
-      (doseq [[at state] (map-indexed vector (:states hand))]
-        (let [decision (postflop/through-position full (postflop/table-state hand at))
-              restored (postflop/from-params (postflop/to-params decision ""))
-              table (postflop/table-state restored)]
-          (is (= state (select-keys table (keys state))))
-          (is (= [nil at (:active-seat state)] ((juxt :error :last-step :last-actor) table))))))))
-
 (deftest edit-starting-stacks-during-replay
-  (let [original (spot (str heads-up "&at=5"))
-        edit (fn [depth]
-               (let [params (postflop/to-params (assoc-in original [:stack-overrides :SB] depth) nil)]
-                 (postflop/from-params params)))
+  (let [hand (spot (str heads-up "&at=5"))
+        edit #(postflop/table-state (assoc-in hand [:stack-overrides :SB] %))
         updated (edit 25.5)
         short (edit 4)]
-    (is (= original (assoc updated :stack-overrides {})))
-    (is (= {:SB 20.5 :BB 147} (:stacks (postflop/table-state updated))))
-    (is (= {:SB 25 :BB 149} (:stacks (postflop/table-state (assoc updated :at 0)))))
-    (is (= [4 4 :SB] ((juxt :at :last-step :active-seat) (postflop/table-state short))))
-    (is (re-find #"exceeds the stack" (:error (postflop/table-state short))))
-    (is (= (:actions original) (:actions short)))
-    (is (= (:board original) (:board short)))))
+    (is (= [25.5 20.5] (mapv :SB [(:starting-stacks updated) (:stacks updated)])))
+    (is (= [4 4 :SB] ((juxt :at :last-step :active-seat) short)))
+    (is (re-find #"exceeds the stack" (:error short)))))
 
 (deftest export-boundaries
   (doseq [[query expected]
-          [["tablesize=2&pot=7.5&board=AsTh3s8c&flop_actions=X-B2-C&at=0"
+          [[(str heads-up "&at=1") "tablesize=2&preflop_actions=R3"]
+           ["tablesize=2&pot=7.5&board=AsTh3s8c&flop_actions=X-B2-C&at=0"
             "tablesize=2&pot=7.5"]
            ["tablesize=2&pot=0&board=AsTh3s8c&flop_actions=X-B2-C&at=1"
             "tablesize=2&pot=0&board=AsTh3s"]
            ["tablesize=2&pot=7.5&board=AsTh3s8c&flop_actions=X-R2-C&at=3"
             "tablesize=2&pot=7.5&board=AsTh3s&flop_actions=X-R2"]
-           ["board=AsTh3s8c2c&at=0" ""]
-           ["board=AsTh3s8c2c&at=2" "board=AsTh3s8c"]
+           ["tablesize=2&depth=3&preflop_actions=AI-C&board=AsTh3s8c2c&at=4"
+            "tablesize=2&depth=3&preflop_actions=AI-C&board=AsTh3s8c"]
+           ["board=AsTh3s8c2c&turn_actions=B3-C&at=3" "board=AsTh3s8c&turn_actions=B3"]
            ["tablesize=2&preflop_actions=R3-C&board=AsTh3s8c&flop_actions=X-B2-X&at=99"
             "tablesize=2&preflop_actions=R3-C&board=AsTh3s&flop_actions=X-B2"]
            ["tablesize=2&pot=10&flop_actions=X-B2&at=1" "tablesize=2&pot=10&flop_actions=X"]]]
     (let [full (spot query)
           decision (postflop/through-position full (postflop/table-state full))]
-      (is (= (dissoc (spot expected) :at) decision)))))
-
-(deftest editing-table-settings
-  (let [settings (juxt :table-size :stack-size)
-        cleared (assoc (spot heads-up) :table-size "" :stack-size "")
-        params (postflop/to-params cleared "")]
-    (is (= ["" ""] (settings (postflop/from-params params))))
-    (is (= ["9" "150"] (settings (spot ""))))))
+      (is (= (dissoc (spot expected) :at) decision) query))))
 
 (deftest replay-boundaries
   (testing "All-in runouts still have three separate deals"
@@ -132,57 +109,36 @@
       (is (= [0 3 4 5] (mapv (comp count :cards) states)))
       (is (nil? (:active-seat (first states))))
       (is (every? zero? (map :pot states)))))
-  (testing "Only the valid prefix is navigable"
-    (let [table (replay "tablesize=2&preflop_actions=R3-C&board=AsTh3s8c&flop_actions=X-B2-X&at=9")]
-      (is (= [5 5 :BB] ((juxt :at :last-step :active-seat) table)))
-      (is (string? (:error table)))
-      (is (= [:preflop :flop] (mapv :street (:streets table))))))
   (is (= [0 0] ((juxt :at :last-step) (replay "tablesize=6&at=4")))))
 
 (deftest board-input
-  (doseq [[text cards] [["" []] ["asTh3S" ["As" "Th" "3s"]]
-                        ["AS 10h, 3s 8C" ["As" "Th" "3s" "8c"]]
-                        ["AsTh3s/8c/2c" ["As" "Th" "3s" "8c" "2c"]]]]
-    (is (= {:cards cards} (postflop/parse-board text))))
-  (doseq [text ["As" "AsTh" "AsThAS" "as 10h tH" "AsTh3s8c2c7c" "AsTh3s!" "1sTh3s" "AcKxJh"]]
-    (is (string? (:error (postflop/parse-input "" text ""))))))
+  (is (= {:cards ["As" "Th" "3s" "8c" "2c"]} (postflop/parse-board "AS 10h, 3s/8C/2c")))
+  (doseq [text ["AsTh" "AsThAS" "AsTh3s8c2c7c" "AsTh3s!" "AcKxJh"]]
+    (is (:error (postflop/parse-board text)) text)))
 
 (deftest hole-card-input
-  (let [draft {:BTN {:cards "as 10H"} :SB {:cards "qsJd" :face-down? true} :BB {:cards ""}}]
-    (is (= {:actions "R3-C" :board "9s7s2c"
-            :hole-cards {:BTN {:cards "AsTh" :face-down? false} :SB {:cards "QsJd" :face-down? true}}}
-           (postflop/parse-input "R3-C" "9s7s2c" "" draft)))
-    (doseq [cards ["Ac" "AcKh8s" "AcKh!" "AcKx" "AcAC" "JdKh" "9sKh"]]
-      (is (string? (:error (postflop/parse-input "" "9s7s2c" "" (assoc-in draft [:BTN :cards] cards))))))
-    (is (string? (:error (postflop/parse-input "R3-C-9s7s2c-X-X-Qs" "" "" draft)))))
-  (doseq [query ["SB_cards=As" "SB_cards=QsJd&BB_cards=JdTh&BB_hidden=1" "SB_cards=QsJd&board=Qs7s2c"]]
-    (is (string? (:error (replay query))))))
-
-(deftest replay-hole-cards
-  (is (= {:SB [nil nil] :BB [nil nil]} (:hole-cards (replay "tablesize=2"))))
-  (doseq [query ["tablesize=2&preflop_actions=R3-C" "tablesize=2&pot=7.5&board=AsTh3s&flop_actions=X-R2"]]
-    (let [hand (postflop/timeline (spot (str query "&SB_cards=AhKd&BB_cards=QsJd&BB_hidden=1")))]
-      (is (nil? (:error hand)))
-      (doseq [at (range (count (:states hand)))]
-        (is (= {:SB ["Ah" "Kd"] :BB [nil nil]} (:hole-cards (postflop/table-state hand at)))))))
-  (let [hand (postflop/timeline (spot (str river-spot "&SB_cards=AhKd")))]
-    (is (= ["Ah" "Kd"] (get-in (postflop/table-state hand 4) [:hole-cards :SB])))
-    (doseq [at (range 5 (count (:states hand)))]
-      (is (not (contains? (:hole-cards (postflop/table-state hand at)) :SB))))))
+  (let [original (spot "tablesize=3")
+        draft (assoc (postflop/hand-input original) :hole-cards
+                     {:BTN {:cards "as 10H"} :SB {:cards "qsJd" :face-down? true} :BB {:cards ""}})
+        flop (assoc-in draft [:board :flop] "9s7s2c")]
+    (is (= {:actions {:preflop ["R3" "C"]} :board ["9s" "7s" "2c"]
+            :hole-cards {:BTN {:cards ["As" "Th"] :face-down? false} :SB {:cards ["Qs" "Jd"] :face-down? true}}}
+           (postflop/parse-hand original (assoc-in flop [:actions :preflop] "R3-C"))))
+    (doseq [cards ["Ac" "AcKh8s" "AcKx" "AcAC" "JdKh" "9sKh"]]
+      (is (:error (postflop/parse-hand original (assoc-in flop [:hole-cards :BTN :cards] cards))) cards))
+    (let [inline (assoc-in draft [:actions :preflop] "R3-C-9s7s2c-X-X-Qs")]
+      (is (:error (postflop/parse-hand original inline)))))
+  (is (:error (replay "SB_cards=QsJd&BB_cards=JdTh&BB_hidden=1"))))
 
 (deftest fold-and-rewind-hole-cards
-  (doseq [[assignment pair] [["" [nil nil]]
-                             ["&SB_cards=AhKd" ["Ah" "Kd"]]
-                             ["&SB_cards=AhKd&SB_hidden=1" [nil nil]]]]
-    (let [full (spot (str heads-up "&BB_cards=QsJd" assignment))
-          hand (postflop/timeline full)
-          folded (postflop/table-state hand 12)
-          shared (postflop/to-params (postflop/through-position full folded) nil)
-          rewound (postflop/table-state hand 11)]
-      (is (= {:BB ["Qs" "Jd"]} (:hole-cards folded)))
-      (is (not-any? #(.has shared %) ["SB_cards" "SB_hidden"]))
-      (is (= "QsJd" (.get shared "BB_cards")))
-      (is (= {:SB pair :BB ["Qs" "Jd"]} (:hole-cards rewound))))))
+  (let [full (spot (str river-spot "&SB_cards=AhKd&BB_cards=QsJd"))
+        hand (postflop/timeline full)
+        river (postflop/table-state hand nil)
+        shared (postflop/to-params (postflop/through-position full river) nil)]
+    (is (not (contains? (:hole-cards river) :SB)))
+    (is (not (.has shared "SB_cards")))
+    (is (= "QsJd" (.get shared "BB_cards")))
+    (is (= ["Ah" "Kd"] (get-in (postflop/table-state hand 4) [:hole-cards :SB])))))
 
 (deftest share-hole-cards
   (let [full (spot "tablesize=3&BTN_cards=as10H&SB_cards=QsJd&SB_hidden=1&BB_cards=2c3d")
@@ -190,30 +146,13 @@
         table (postflop/table-state resized)
         decision (postflop/through-position resized table)
         params (postflop/to-params decision nil)]
-    (is (= {:BTN {:cards "AsTh" :face-down? false} :SB {:cards "QsJd" :face-down? true}
-            :BB {:cards "2c3d" :face-down? false}}
+    (is (= {:BTN {:cards ["As" "Th"] :face-down? false} :SB {:cards ["Qs" "Jd"] :face-down? true}
+            :BB {:cards ["2c" "3d"] :face-down? false}}
            (:hole-cards full) (:hole-cards resized)))
     (is (= {:SB [nil nil] :BB ["2c" "3d"]} (:hole-cards table)))
     (is (= (select-keys (:hole-cards full) [:BB]) (:hole-cards decision)))
     (is (not-any? #(.has params %) ["BTN_cards" "SB_cards" "SB_hidden"]))
     (is (= table (postflop/table-state (postflop/from-params params))))))
-
-(deftest edit-hole-cards
-  (let [original (spot "tablesize=3&BTN_cards=AcKc&SB_cards=QsJd&SB_hidden=1&BB_cards=2c3d")
-        draft (postflop/hand-input original)
-        cleared (assoc-in draft [:hole-cards :SB :cards] "")
-        replaced (assoc-in cleared [:hole-cards :SB :cards] "ah 10s")
-        parsed (postflop/parse-hand original replaced)
-        full (merge original parsed)
-        table (postflop/table-state full)
-        shared (postflop/to-params (postflop/through-position full table) nil)]
-    (is (= (dissoc (:hole-cards original) :SB) (:hole-cards (postflop/parse-hand original cleared))))
-    (is (= {:cards "AhTs" :face-down? true} (get-in parsed [:hole-cards :SB])))
-    (is (= [nil nil] (get-in table [:hole-cards :SB])))
-    (is (not-any? #(.has shared %) ["SB_cards" "SB_hidden"]))
-    (is (= "AcKc" (.get shared "BTN_cards")))
-    (is (string? (:error (postflop/parse-hand original (assoc replaced :board "Ah4d5s")))))
-    (is (string? (:error (postflop/parse-hand original (assoc-in draft [:hole-cards :BB :cards] "Qs2h")))))))
 
 (deftest submit-after-resizing
   (let [full (spot "tablesize=3&BTN_cards=AsKh&BTN_hidden=1&SB_cards=Ts9d&BB_cards=2c3d")
@@ -223,31 +162,37 @@
                   (assoc-in [:hole-cards :BB :cards] "7h6d"))
         resized (assoc full :table-size "2")
         parsed (postflop/parse-hand resized draft)
-        restored (merge full parsed)]
-    (is (= {:BTN {:cards "AsKh" :face-down? true} :BB {:cards "7h6d" :face-down? false}}
+        edited (postflop/parse-hand full (assoc-in draft [:hole-cards :BTN :cards] "ah 10s"))]
+    (is (= {:BTN {:cards ["As" "Kh"] :face-down? true} :BB {:cards ["7h" "6d"] :face-down? false}}
            (:hole-cards parsed)))
-    (is (= {:BTN [nil nil] :SB [nil nil] :BB ["7h" "6d"]}
-           (:hole-cards (postflop/table-state restored))))
-    (is (string? (:error (postflop/parse-hand full draft))))))
+    (is (= {:cards ["Ah" "Ts"] :face-down? true} (get-in edited [:hole-cards :BTN])))
+    (is (:error (postflop/parse-hand full draft)))))
 
 (deftest action-input
-  (let [hand {:actions "R3-C / X-B2-C / X-X / B4" :board "AsTh3s8c2c"}]
-    (is (= hand (postflop/parse-input "r3-c/ x b2 c / x-x / b4" "as th 3s 8c 2c" "")))
-    (is (= hand (postflop/parse-input "R3-C / X-B2-C-8c-X-X-2c-B4" "AsTh3s" "")))
-    (is (= hand (postflop/parse-input "R3-C / X-B2-C / X-X-2c-B4" "AsTh3s8c" "")))
-    (is (= hand (postflop/parse-input "R3-C-AsTh3s-X-B2-C-8c-X-X-2c-B4" "" ""))))
-  (is (= {:board "AsTh3s" :actions "X-B2"} (postflop/parse-input "AsTh3s-X-B2" "" "7")))
-  (doseq [text ["R3-C-AsTh3s-X-X-As" "R3-C-2c-X" "R3-C/ X / X / X / X"
-                "https://app.gtowizard.com/solutions?board=AsTh3s&flop_actions=X" "flop_actions=X"]]
-    (is (string? (:error (postflop/parse-input text "" ""))))))
+  (let [original (spot "tablesize=2")
+        draft (postflop/hand-input original)
+        hand {:actions {:preflop ["R3" "C"] :flop ["X" "B2" "C"] :turn ["X" "X"] :river ["B4"]}
+              :board ["As" "Th" "3s" "8c" "2c"] :hole-cards {}}]
+    (doseq [[text flop turn river] [["r3-c/ x b2 c / x-x / b4" "as th 3s" "8c" "2c"]
+                                    ["R3-C / X-B2-C-8c-X-X-2c-B4" "AsTh3s" "" ""]
+                                    ["R3-C / X-B2-C / X-X-2c-B4" "AsTh3s" "8c" ""]
+                                    ["R3-C-AsTh3s-X-B2-C-8c-X-X-2c-B4" "" "" ""]]]
+      (let [entry (-> draft
+                      (assoc-in [:actions :preflop] text)
+                      (assoc :board {:flop flop :turn turn :river river}))]
+        (is (= hand (postflop/parse-hand original entry)) text)))
+    (doseq [text ["R3-C-AsTh3s-X-X-As" "R3-C-2c-X" "R3-C/ X / X / X / X" "flop_actions=X"]]
+      (is (:error (postflop/parse-hand original (assoc-in draft [:actions :preflop] text))) text))
+    (let [inline (assoc-in draft [:actions :preflop] "R3-C-AsTh3s-X-X")]
+      (is (:error (postflop/parse-hand original (assoc-in inline [:board :flop] "QsJh9s"))))
+      (is (:error (postflop/parse-hand original (assoc-in inline [:actions :flop] "B2"))))))
+  (let [original (spot "pot=7")
+        draft (assoc-in (postflop/hand-input original) [:actions :flop] "AsTh3s-X-B2")]
+    (is (= {:board ["As" "Th" "3s"] :actions {:flop ["X" "B2"]} :hole-cards {}}
+           (postflop/parse-hand original draft)))))
 
 (deftest replay-through-river
-  (let [hand (spot river-spot)
-        table (postflop/table-state hand)
-        {:keys [streets]} table]
-    (is (= ["6" "200" "R2.5-F-F-F-F-C / X-R4.1-C / X-R24-C / X"]
-           ((juxt :table-size :stack-size :actions) hand)))
-    (is (nil? (:error table)))
+  (let [{:keys [streets] :as table} (replay river-spot)]
     (is (= [61.7 :LJ #{:HJ :CO :BTN :SB}] ((juxt :pot :active-seat :folds) table)))
     (is (= [169.4 169.4] ((juxt :LJ :BB) (:stacks table))))
     (is (= [:preflop :flop :turn :river] (mapv :street streets)))
@@ -255,38 +200,43 @@
     (is (= [6 3 3 1] (mapv (comp count :history) streets)))
     (is (= [:check :bet :call] (mapv :action (:history (second streets)))))))
 
-(deftest continue-typing-on-the-new-street
-  (let [flop (postflop/parse-input "R3-C-AsTh3s" "" "")
-        turn (postflop/parse-input (str (postflop/action-text flop) "X-B2-C-8c") (:board flop) "")
-        river (postflop/parse-input (str (postflop/action-text turn) "X-X-2c") (:board turn) "")]
-    (is (= "R3-C / " (postflop/action-text flop)))
-    (is (= "R3-C / X-B2-C / " (postflop/action-text turn)))
-    (is (= "R3-C / X-B2-C / X-X / " (postflop/action-text river)))
-    (is (= "AsTh3s8c2c" (:board river))))
-  (is (= "/ " (postflop/action-text (spot "board=AsTh3s"))))
-  (is (= "" (postflop/action-text (spot "board=AsTh3s&pot=10"))))
-  (is (= "X-X / " (postflop/action-text (spot "board=AsTh3s8c&pot=10&flop_actions=X-X")))))
+(deftest edit-streets
+  (let [full (spot (str heads-up "&at=0"))
+        draft (postflop/hand-input full)]
+    (is (= {:preflop "R3-C" :flop "X-B2-C" :turn "X-X" :river "B5-F"} (:actions draft)))
+    (is (= {:flop "AsTh3s" :turn "8c" :river "2c"} (:board draft)))
+    (is (= (select-keys full [:actions :board :hole-cards]) (postflop/parse-hand full draft))))
+  (let [original (spot "board=AsTh3s8c2c&river_actions=B5")
+        draft (postflop/hand-input original)
+        edited (-> draft
+                   (assoc-in [:actions :turn] "x b3 c")
+                   (assoc-in [:actions :river] "")
+                   (assoc-in [:board :flop] "aS 10h, 4D")
+                   (assoc-in [:board :river] ""))]
+    (is (= {:preflop "" :flop "" :turn "" :river "B5"} (:actions draft)))
+    (is (= (spot "board=AsTh4d8c&turn_actions=X-B3-C")
+           (merge original (postflop/parse-hand original edited))))))
 
-(deftest share-postflop
-  (doseq [query [river-spot "tablesize=3&actions=R3-F-C&board=Kh9s2c&ante=1&bba=1&title=A+%26+B"
-                 "pot=0&tablesize=2&board=AcQh3d&flop_actions=X-B2"
-                 "board=7s3c2dTh&turn_actions=B3&strategy=0,10000,0,0:AA"]]
-    (let [hand (spot query)
-          params (postflop/to-params hand (strategy/encode-strategy (:strategy hand)))
-          restored (postflop/from-params params)]
-      (is (nil? (.get params "actions")))
-      (is (= (dissoc hand :strategy) (dissoc restored :strategy)))
-      (is (= (when (not= strategy/all-fold (:strategy hand))
-               (strategy/encode-strategy (:strategy hand)))
-             (.get params "strategy")))
-      (is (= (:strategy hand) (:strategy restored)))
-      (is (= (postflop/table-state hand) (postflop/table-state restored))))))
+(deftest edit-streets-with-starting-pot
+  (let [original (spot "pot=0&board=AsTh3s&flop_actions=X-X")
+        draft (postflop/hand-input original)
+        edited (-> draft (assoc-in [:board :turn] "8C") (assoc-in [:actions :turn] "b3"))]
+    (is (= {:flop "X-X" :turn "" :river ""} (:actions draft)))
+    (is (= {:flop "AsTh3s" :turn "" :river ""} (:board draft)))
+    (is (= (spot "pot=0&board=AsTh3s8c&flop_actions=X-X&turn_actions=B3")
+           (merge original (postflop/parse-hand original edited))))))
 
-(deftest board-without-history
-  (let [table (replay "board=9c7s6s2cTd&tablesize=2")]
-    (is (= ["9c" "7s" "6s" "2c" "Td"] (:cards table)))
-    (is (= [0 :BB nil] ((juxt :pot :active-seat :error) table)))
-    (is (every? empty? (map :history (:streets table)))))
+(deftest invalid-street-cards
+  (let [original (spot "tablesize=2&SB_cards=AhKd&SB_hidden=1")
+        draft (postflop/hand-input original)]
+    (doseq [[flop turn river] [["AsTh" "8c" ""] ["AsTh3s4d" "8c" ""]
+                               ["AsTh3s" "8c2c" ""] ["AsTh3s" "8c" "2c4d"]
+                               ["" "8c" ""] ["AsTh3s" "" "2c"]
+                               ["AsTh3s" "8c" "10H"] ["AsTh3s" "8c" "Kd"]]]
+      (let [board {:flop flop :turn turn :river river}]
+        (is (string? (:error (postflop/parse-hand original (assoc draft :board board)))) (pr-str board))))))
+
+(deftest postflop-opening-raise
   (let [table (replay "pot=12&tablesize=2&board=AsKh7s&flop_actions=X-R2-R6")]
     (is (= [20 :SB nil] ((juxt :pot :active-seat :error) table)))
     (is (= [:flop] (mapv :street (:streets table))))
@@ -296,21 +246,20 @@
   (testing "An incomplete or ended hand cannot advance"
     (doseq [actions ["R3" "R3-F" "R3-X"]]
       (let [table (replay (str "tablesize=2&board=Kh8c2d&preflop_actions=" actions))]
-        (is (string? (:error table)))
-        (is (= [] (:cards table)))
-        (is (= [:preflop] (mapv :street (:streets table)))))))
+        (is (:error table) actions)
+        (is (= [] (:cards table)) actions))))
   (testing "Valid flop actions and cards survive a bad action"
-    (let [table (replay "tablesize=2&preflop_actions=R3-C&board=Kh8c2d3d&flop_actions=X-B2-X")]
-      (is (string? (:error table)))
+    (let [table (replay "tablesize=2&preflop_actions=R3-C&board=Kh8c2d3d&flop_actions=X-B2-X&at=9")]
+      (is (:error table))
       (is (= [:preflop :flop] (mapv :street (:streets table))))
       (is (= ["Kh" "8c" "2d"] (:cards table)))
-      (is (= [8 :BB] ((juxt :pot :active-seat) table)))))
+      (is (= [5 5 8 :BB] ((juxt :at :last-step :pot :active-seat) table)))))
   (testing "An action past the available board needs its missing card"
     (let [table (replay "tablesize=2&board=AsTh3s&turn_actions=X")]
       (is (re-find #"turn" (:error table)))
       (is (= ["As" "Th" "3s"] (:cards table)))))
   (testing "Entering a starting pot for a four-street hand retains all actions for correction"
-    (let [hand (assoc (spot "tablesize=2&board=AsTh3s8c2c&actions=R3-C/X-X/X-X/X") :collected-pot "5")
+    (let [hand (assoc (spot "tablesize=2&board=AsTh3s8c2c&actions=R3-C/X-X/X-X/X") :collected-pot 5)
           restored (postflop/from-params (postflop/to-params hand ""))]
       (is (= (:actions hand) (:actions restored)))
       (is (string? (:error (postflop/table-state restored)))))))

@@ -176,12 +176,9 @@
   {(keyword hand) (/ (get-suited-amount string) (combos hand))})))
 
 (defn parse-hands [string action-key suited?]
-  (as-> string x
-    (str/split (str/trim x) #"\s*,\s*")
-    (map (if suited? parse-suited-hand parse-hand) x)
-    (apply (partial merge-with +) x)
-    (update-vals x #(assoc {} action-key  %))
-    ))
+  (let [parse (if suited? parse-suited-hand parse-hand)
+        weights (map parse (str/split (str/trim string) #"\s*,\s*"))]
+    (update-vals (apply merge-with + weights) (fn [weight] {action-key (round-two weight)}))))
 
 (defn consolidate-ranges [& ranges]
   (mapcat identity (into () (apply merge-with merge ranges))))

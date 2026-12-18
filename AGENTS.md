@@ -1,13 +1,227 @@
-# Code style
+# Poker Study
 
-Write source code and tests without explanatory comments or docstrings. Use names and control flow that make the behavior clear. Put implementation notes in `CLAUDE.md`.
+[Poker Study](https://poker-study.onrender.com/) is a browser-based poker trainer.
+Users build a table scenario, paint or import a strategy, share a link and test
+their recall against the saved answer. The app uses ClojureScript and
+[Helix](https://github.com/lilactown/helix) for React.
 
-Edit `README.md` only when the user explicitly requests a change to that file. Put user-facing examples there when requested.
+`AGENTS.md` is the shared project guide. `CLAUDE.md` links to it.
 
-Prefer React and Helix for UI state and effects. Let React Router manage navigation and URL updates. Use browser APIs directly for capabilities such as clipboard access.
+## Code style
 
-Keep instructions and examples off the page. Use clear labels and show concise validation feedback only when input needs correction.
+- Write source code and tests without explanatory comments or docstrings. Use
+  names and control flow that make behavior clear. Keep technical notes in
+  [Implementation notes](#implementation-notes).
+- Edit `README.md` only when the user explicitly requests a change to that file.
+  Put user-facing examples there when requested.
+- Parse data only at app boundaries, such as form inputs, URLs and imports. Use
+  consistent data structures internally and pass them directly between components
+  and functions.
+- Prefer React and Helix for UI state and effects. Pass values and setters
+  directly to controls. Use callbacks when an event needs translation. Let
+  React Router manage navigation and URL updates. Use browser APIs directly for
+  capabilities such as clipboard access.
+- Keep instructions and examples off the page. Use clear labels and show concise
+  validation feedback only when input needs correction.
 
-# Commits
+## Development
 
-Run `npm run release` before every commit, including documentation-only commits. Verify that both the CSS and JavaScript builds succeeded and include any resulting changes to tracked release files in the commit.
+- Reuse the running REPL and hot reload for development and browser checks.
+  If no REPL is running, start one with `npm run dev`. Do not run production
+  builds during development, including in temporary copies.
+- `src/dev/repl.clj` starts the shadow-cljs `:app` watcher, shadow-css hot reload
+  and CIDER/FlowStorm nREPL. Keep [the app](http://localhost:8080) open to
+  evaluate ClojureScript. Connect with `cider-connect-cljs` on localhost at the
+  reported port (normally 9000). FlowStorm instruments the `app` prefix via
+  `deps.edn`. Plain `npm run watch` skips the CSS watcher and `repl/start`.
+- Keep `Editor` and `RangeTest` registered with Helix Fast Refresh. React Router
+  retains the route components created at startup. The replayer and hand form
+  also use Fast Refresh to preserve drafts.
+- The CSS watcher scans `src/main` and reloads shared breakpoints. Changes to
+  `src/dev/build.clj` itself require a JVM restart with `npx shadow-cljs stop`
+  followed by `npm run dev`.
+- Run `npm test` for the ClojureScript tests under `test/app`. Focus tests on
+  distinct failure modes and user-visible behavior. Avoid redundant permutations
+  and assertions about implementation details.
+
+## Commits and releases
+
+Reserve production builds for pre-commit checks and explicit releases.
+Run `npm run release` **before every commit**, including documentation-only
+commits. Verify that both CSS and JavaScript builds succeeded and include all
+resulting changes to tracked release files in the commit.
+
+`scripts/release.sh` builds CSS first, then uses `--config-merge` to exclude
+FlowStorm from the JavaScript build. Direct `shadow-cljs release app` conflicts
+with the debugger dependencies. Check both stages even if the script prints
+its completion message. `docs/` is the development web root and deployed site.
+Check `git status` for generated files including `docs/css/ui.css` and
+`docs/js/main.js`.
+
+## Implementation notes
+
+### Source layout and routes
+
+Keep only `core.cljs` and `dev.cljs` at the root of `src/main/app/`. Put Helix
+components and rendering logic in `components/`, domain logic in `utils/` and
+the theme, breakpoints, sprites and shared styles in `styles/`. Tests mirror
+the utility namespaces under `test/app/utils/`. The development and build
+scripts in `src/dev/` use JVM Clojure.
+
+`app.core` defines two routes. Both use `StudyLayout` and own their title and
+URL handling. Child components take data and callbacks independently of routing.
+
+- `/editor` mounts `Editor` with `HandReplayer` and `StrategyEditor`. Editor
+  reads the scenario and answer from incoming links. It replaces the query
+  synchronously on edits to preserve the caret and reuses the scenario for
+  its own URL updates. The brush and unsubmitted drafts stay in React state.
+- `/` mounts `RangeTest` with a read-only `Scenario` and an interactive
+  `StrategyTest`. The URL supplies the answer. The guess stays local.
+
+### Styling
+
+Use [shadow-css](https://github.com/thheller/shadow-css) utilities, aliases and
+variants directly on each element. Keep layout utilities on the container.
+Combine classes with Helix vectors such as `:class [form/button (css :flex-none)]`.
+Check the installed aliases and `src/dev/build.clj` for available utilities.
+Avoid hand-written class names, component stylesheets and selectors that reach
+into child markup. Use property maps or scoped selectors inside `(css ...)` only
+when utilities and variants cannot express a rule, such as a slider thumb.
+Reserve `:style` for runtime values such as seat coordinates.
+
+- `app.styles.breakpoints/desktop` drives table orientation and the `:desktop`
+  alias. `:narrow` is its complement.
+- Define the palette once as root custom properties in
+  `src/main/app/styles/theme.css`. `app.core` includes it via `:shadow.css/include`.
+  `build/css-release` generates aliases such as `:bg-fuchsia`, `:text-charcoal`,
+  `:border-slate` and `:accent-charcoal`. The by-suit checkbox uses the charcoal
+  accent at every width.
+- Use `(theme/color :green)` and other palette keys for SVG and ECharts values.
+  Never hardcode palette RGB values. One-off hover, overlay, chart, card-back
+  and accuracy report accents stay outside the palette.
+- `app.styles.actions` owns action labels, `action-colors` and `bg-class`.
+  `mix->segments` supplies ordered `:pct` and `:color` values for charts.
+
+### Strategies and sharing
+
+`app.utils.strategy` represents a strategy as a Flatland `ordered-map` from
+hand keywords to percentage mixes, such as `{:A5s {:raise 50 :fold 50}}`.
+The grid follows the 169 hand classes in `all-fold` and `blank-strat`.
+An explicit fold counts toward the range. An empty mix means unassigned.
+
+- Keep `actions` **append-only**. `[:allin :raise :call :fold]` fixes both
+  left-to-right drawing order and the positional fields in shared links.
+- `encode-strategy` groups identical mixes into `allin,raise,call,fold:rangestr|...`
+  at 0.01 percentage point precision. `decode-strategy` also accepts legacy
+  `raise,call,fold` groups. An omitted `strategy` means all-fold. An empty
+  parameter means a blank grid.
+- `hand-range` uses `pair-range` and `unpair-range` to expand shorthand such as
+  `77+`, `A5s+`, `ATo+` and `QJs-QTs`. `combos` counts 6 combinations for pairs,
+  4 for suited hands and 12 for offsuit hands. `six-strat` holds six-max
+  opening and three-bet response ranges by position.
+- `convert-ranges` imports GTO Wizard or Upswing ranges via `parse-hands`.
+  `:suited?` selects suit-specific input via `parse-suited-hand` or abstract
+  hands such as `AKs`. Sum combinations before rounding to URL precision.
+- `simplify-strat` reduces mixes to at most two actions and rounds frequencies
+  to sixths for pairs, quarters for suited hands and the closer interval for
+  offsuit hands. `abbrv-strat` produces the range summary. `combodize`,
+  `action-summary`, `diff-summary` and `strat-accuracy` use combination counts
+  to summarize and score the guess against the answer.
+
+### Charts and brushes
+
+`Strategy` combines `ActionLegend`, `CardChart`, `ActionBar` and `StrategySummary`.
+`CardSquare` renders a hand or brush preview. `CardChart` accepts `:highlighted`
+hands. Only charts with `:on-paint` handle gestures and painting hover styles.
+Each pointer event sends the hands crossed since the previous event together,
+using `data-hand` for hit testing. Accuracy report charts are read-only.
+
+Both brushes use `ActionInputs` and `MixSlider`. The slider moves cumulative
+boundaries in action order. `EditorBrush` sets the action mix and range height,
+the total weight of the hand. `brush-mix` drives preview and painting.
+`TestBrush` includes `MixButtons` presets. Painting in Test distributes each
+hand’s original weight across the brush actions. Clear uses `keep-heights`
+and `convert-fold` to restore that weight as a fold.
+
+### Scenario inputs
+
+`app.utils.scenario` reads amounts as numbers in big blinds. The default
+`depth` is 150 BB. Seat parameters such as `BTN` and `BB` override it. Links
+omit overrides equal to the default and retain others across table size changes.
+
+`app.utils.postflop` stores `:actions` as a map from street to a vector of action
+codes, omitting empty streets. The board and each hole-card pair are vectors
+of card codes. Links use `board`, `preflop_actions`, `flop_actions`, `turn_actions`
+and `river_actions`. Older links may use a single `actions` parameter.
+
+`HandReplayer` adds playback, seeking, settings and `HandHistoryForm` to
+`Scenario`. The form keeps one draft for the full hand. `hand-input` formats it
+and `parse-hand` validates it on submit. Only submitted values reach the table
+and Test URL.
+
+- Action and board fields use colored street labels and wrap horizontally.
+  The first action field accepts slashes or inline deals if later fields are
+  blank. On an empty board, pasting four or five cards into Flop fills the
+  corresponding street fields.
+- Editor stores pairs in parameters such as `BTN_cards`. `BTN_hidden=1` keeps
+  the pair in the editor link and shows card backs. A replacement pair
+  stays hidden. Clearing the field removes the assignment.
+- Validate seated pairs against one another and the full board. Preserve
+  submitted pairs for seats outside the current table.
+
+### Betting and pots
+
+`app.utils.tablelogic/opening-states` takes ordered seats, a shared depth or
+per-seat stacks, a vector of action codes, a starting pot and options.
+`next-street-states` takes the previous state and the next action vector.
+`derive-table-state` and `next-street` accept text for single-street replay.
+The README lists the action notation.
+
+- An omitted pot starts preflop with blinds. An explicit `pot`, including zero,
+  starts on the flop with empty bets and action left of the button. Skipped
+  streets add no chips or actions. A board without preflop history starts with
+  zero chips unless a pot was supplied.
+- Individual antes come out before blinds. For a big blind ante, post the live
+  blind first and pay the ante from the remaining stack. A short big blind
+  still requires a full blind to call while two or more seats can bet. A lone
+  live stack acts only to match an outstanding wager or fold.
+- Each state tracks stacks, wagers, folds, next actor, button and pot. The
+  center stack shows `:collected-pot` from antes and earlier streets. Current
+  wagers stay at the seats. `:pot` includes both and carries forward with
+  remaining stacks and folds.
+- Record each accepted action in `:history` with its seat and total street bet
+  before returning unmatched chips. A call with nothing to match is a check.
+  An invalid action leaves the last valid position with an `:error`. A started
+  betting round must close before the next deal.
+- Round replay arithmetic to 15 significant digits to protect minimum raises
+  from floating-point noise. Show full amounts and cap each stack at 256 chip
+  images.
+
+### Replay and Test URLs
+
+Editor memoizes the submitted hand’s timeline. `at=0` selects the opening
+position. Each accepted action and board deal adds a step, including all-in
+runouts. Clamp integers to the valid range. Missing or malformed indices and
+new submissions select the end. Seeking preserves the full hand in the URL.
+
+- `ActionHistory` shows each street’s new cards and actions. In Editor all rows
+  remain visible. A heading selects the street opening and a tile selects the
+  state after that action. The pending actor appears only at the end.
+- The timeline stores one `:hole-cards` map. `table-state` omits folded seats
+  and returns visible pairs or `[nil nil]` for hidden or unassigned hands.
+  Rewinding restores earlier visibility. From the flop, `MadeHands` uses
+  `app.utils.hand/best-hand` with visible pairs and the board. Labels reflect
+  the five cards selected by `poker-hand-evaluator`, even when the board plays.
+- Test URL copies a link to `/`. `through-position` keeps the title, answer,
+  settings, visible pairs, board and actions through the selected step. It
+  excludes hidden, folded and absent hands, `at` and all later actions and
+  deals. Opening a full hand with `at` on Test applies the same truncation.
+
+### Table rendering
+
+`Scenario` binds each stack callback to its seat. Both `PokerTable` layouts
+position the same seats, bets and board. `PokerSeat` displays remaining chips
+and reports edits to the starting stack. `EditableStack` owns its draft and
+focus. `SeatIcon` owns the SVG and hover styling. `HoleCards` stays upright
+outside the stack button. `card-img` uses the board sprite sheet for faces
+and `docs/blackback.svg` for backs.

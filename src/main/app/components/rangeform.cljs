@@ -17,10 +17,7 @@
                                      ["@container (min-width: 26rem)" :grid-cols-2])}
                    (for [a strategy/actions]
                      (d/label {:key (name a) :class-name (css :block [:narrow :grid :min-w-0 :gap-2])}
-                              (d/span {:class [(css :block :w-fit :p-1 :rounded-md :text-xs :my-1 :shadow-sm
-                                                    [:narrow :m-0 :rounded :font-semibold :shadow-none
-                                                     {:padding "0.15rem 0.4rem" :font-size "0.8rem"}])
-                                               (action-spec/bg-class a)]}
+                              (d/span {:class [form/badge (action-spec/bg-class a)]}
                                       (str (action-spec/label a) " Range"))
                               (d/input {:type "text" :class [form/input (css [:desktop :rounded-sm])] :value (get state a)
                                         :on-change #(set-state (assoc state a (.. % -target -value)))}))))

@@ -7,6 +7,11 @@
 
 (def field (css :grid :gap-2 :min-w-0 :content-start))
 
+(def badge
+  (css :block :w-fit :p-1 :rounded-md :text-xs :my-1 :shadow-sm
+       [:narrow :m-0 :rounded :font-semibold :shadow-none
+        {:padding "0.15rem 0.4rem" :font-size "0.8rem"}]))
+
 (def button
   (css :bg-slate :text-white :font-bold :text-sm :px-2 :py-1 :rounded-md :shadow-md
        [:hover :bg-sky-400 :cursor-pointer]

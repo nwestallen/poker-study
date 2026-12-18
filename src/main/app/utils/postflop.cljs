@@ -4,202 +4,211 @@
             [app.utils.strategy :refer [all-fold]]
             [app.utils.tablelogic :as table]))
 
-(def ^:private streets [:preflop :flop :turn :river])
-(def ^:private action-params ["preflop_actions" "flop_actions" "turn_actions" "river_actions"])
+(def streets [:preflop :flop :turn :river])
+
+(defn- action-streets [pot]
+  (if (nil? pot) streets (subvec streets 1)))
+
+(defn- deals [cards]
+  [[] (vec (take 3 cards)) (vec (take 1 (drop 3 cards))) (vec (drop 4 cards))])
 
 (defn- parse-cards [text]
   (let [compact (-> (or text "") str/upper-case (str/replace #"[\s,/-]+" "") (str/replace "10" "T"))
         cards (mapv str/capitalize (re-seq #"[2-9TJQKA][CDHS]" compact))]
     (when (= (* 2 (count cards)) (count compact)) cards)))
 
+(defn- board-error [cards]
+  (cond
+    (nil? cards) "Use a rank and suit for each card."
+    (not (#{0 3 4 5} (count cards))) "Enter 3, 4 or 5 board cards, or leave the board blank."
+    (not= (count cards) (count (set cards))) "Each board card must be unique."))
+
 (defn parse-board [text]
   (let [cards (parse-cards text)]
-    (cond
-      (nil? cards) {:error "Use a rank and suit for each card, like As Th 3s."}
-      (not (#{0 3 4 5} (count cards))) {:error "Enter 3, 4 or 5 board cards, or leave the board blank."}
-      (not= (count cards) (count (set cards))) {:error "Each board card must be unique."}
-      :else {:cards cards})))
+    (if-let [error (board-error cards)] {:error error} {:cards cards})))
 
-(defn- parse-hole-cards [hands board]
-  (loop [entries (seq hands), used (set board), parsed {}]
-    (if-let [[seat {:keys [cards face-down?]}] (first entries)]
-      (let [[a b :as pair] (parse-cards cards)]
-        (cond
-          (str/blank? cards) (recur (next entries) used parsed)
-          (not= 2 (count pair)) {:error (str "Enter two cards for " (name seat) ", like As Kh.")}
-          (or (= a b) (some used pair)) {:error (str "Check " (name seat) " hole cards. Each card can appear only once.")}
-          :else (recur (next entries) (into used pair)
-                       (assoc parsed seat {:cards pair :face-down? (boolean face-down?)}))))
-      {:hole-cards parsed})))
+(defn- hole-error [hands board]
+  (loop [entries (seq hands), used (set board)]
+    (when-let [[seat {:keys [cards]}] (first entries)]
+      (cond
+        (not= 2 (count cards)) (str "Enter two cards for " (name seat) ".")
+        (or (apply = cards) (some used cards)) (str "Check " (name seat) " hole cards. Each card can appear only once.")
+        :else (recur (next entries) (into used cards))))))
 
-(defn- hole-cards-from-params [params]
-  (into {} (for [seat scenario/positions
-                 :let [text (.get params (str (name seat) "_cards"))]
-                 :when (not (str/blank? text))]
-             [seat {:cards (if-let [cards (parse-cards text)] (apply str cards) text)
-                    :face-down? (= "1" (.get params (str (name seat) "_hidden")))}])))
+(defn- hole-hand [text face-down?]
+  {:cards (or (parse-cards text) [text]) :face-down? (boolean face-down?)})
 
-(defn- groups [actions]
-  (mapv #(-> % str/upper-case (str/replace #"^[-\s]+|[-\s]+$" "") (str/replace #"[-\s]+" "-"))
-        (str/split actions #"/")))
+(defn- street-actions [fields]
+  (into {} (for [[street text] fields
+                 :when (not (str/blank? text))
+                 :let [codes (table/action-codes (str/upper-case text))]
+                 :when (seq codes)]
+             [street codes])))
 
-(defn- join-groups [lines]
-  (->> lines reverse (drop-while str/blank?) reverse (str/join " / ") str/trim))
-
-(defn action-text [{:keys [actions board collected-pot]}]
-  (let [lines (groups actions)
-        dealt (count (:cards (parse-board board)))
-        start (if (str/blank? collected-pot) 0 1)
-        length (max (count lines) (- dealt start 1))]
-    (->> (concat lines (repeat "")) (take length) (str/join " / ") str/triml)))
+(defn- action-param [street]
+  (str (name street) "_actions"))
 
 (defn from-params [params]
   (let [spot (scenario/from-params params)
-        lines (mapv #(or (.get params %) "") action-params)
-        lines (if (str/blank? (:collected-pot spot)) lines (subvec lines 1))
-        board (or (.get params "board") "")
-        {:keys [cards]} (parse-board board)]
+        rounds (action-streets (:collected-pot spot))
+        lines (if-let [legacy (.get params "actions")]
+                (zipmap rounds (str/split legacy #"/" (count rounds)))
+                (into {} (for [street streets] [street (.get params (action-param street))])))
+        board (.get params "board")]
     (assoc spot
            :at (some-> (.get params "at") parse-long)
-           :actions (or (.get params "actions") (join-groups lines))
-           :hole-cards (hole-cards-from-params params)
-           :board (if cards (apply str cards) board))))
-
-(defn- street-actions [{:keys [actions collected-pot]}]
-  (cond->> (groups actions)
-    (not (str/blank? collected-pot)) (into [""])))
+           :actions (street-actions lines)
+           :board (or (parse-cards board) [board])
+           :hole-cards (into {} (for [seat scenario/positions
+                                      :let [text (.get params (str (name seat) "_cards"))]
+                                      :when (not (str/blank? text))]
+                                  [seat (hole-hand text (= "1" (.get params (str (name seat) "_hidden"))))])))))
 
 (defn to-params [{:keys [strategy board hole-cards actions at] :as spot} encoded]
-  (let [params (scenario/to-params (dissoc spot :actions) encoded)
-        lines (street-actions spot)]
-    (when (= strategy all-fold) (.delete params "strategy"))
-    (when (seq board) (.set params "board" board))
+  (let [params (scenario/to-params spot (when-not (= strategy all-fold) encoded))]
+    (when (seq board) (.set params "board" (str/join board)))
     (doseq [seat scenario/positions
             :let [{:keys [cards face-down?]} (get hole-cards seat)]
             :when (seq cards)]
-      (.set params (str (name seat) "_cards") cards)
+      (.set params (str (name seat) "_cards") (str/join cards))
       (when face-down? (.set params (str (name seat) "_hidden") "1")))
-    (if (> (count lines) (count streets))
-      (.set params "actions" actions)
-      (doseq [[k v] (map vector action-params lines) :when (seq v)]
-        (.set params k v)))
+    (doseq [street streets :let [codes (get actions street)] :when (seq codes)]
+      (.set params (action-param street) (str/join "-" codes)))
     (when (some? at) (.set params "at" at))
     params))
 
-(defn- split-inline [actions board pot]
-  (let [tokens (str/split (str/replace (str/upper-case actions) "/" " / ") #"[-\s]+")
-        card-group? #(re-matches #"(?:[2-9TJQKA][CDHS])+" %)
-        deals (filter card-group? tokens)
-        append? (= 2 (count (first deals)))
-        earlier (when append? (:cards (parse-board board)))]
+(defn board-fields [cards]
+  (zipmap (rest streets) (map str/join (rest (deals cards)))))
+
+(defn hand-input [{:keys [actions collected-pot board hole-cards]}]
+  (let [rounds (if (:preflop actions) streets (action-streets collected-pot))]
+    {:actions (into {} (for [street rounds] [street (str/join "-" (get actions street))]))
+     :board (board-fields board)
+     :hole-cards (update-vals hole-cards #(update % :cards str/join))}))
+
+(defn- parse-board-fields [{:keys [flop turn river]}]
+  (let [flop-cards (parse-cards flop)
+        turn-cards (parse-cards turn)
+        river-cards (parse-cards river)]
     (cond
-      (empty? deals) {:actions actions :board board}
-      (or (and append? (empty? earlier))
-          (not= (map count deals) (take (count deals) (if append? [2 2] [6 2 2]))))
-      {:error "Enter three flop cards together, then one card per street."}
-      :else
-      (let [line (str/join " " (map #(if (card-group? %) "/" %) tokens))]
-        {:actions (if (or append? (str/blank? pot)) line (str/replace-first line #"^/" ""))
-         :board (apply str (concat earlier deals))}))))
+      (and (not-every? str/blank? [flop turn river]) (not= 3 (count flop-cards))) {:error "Enter three flop cards."}
+      (and (not-every? str/blank? [turn river]) (not= 1 (count turn-cards))) {:error "Enter one turn card."}
+      (and (not (str/blank? river)) (not= 1 (count river-cards))) {:error "Enter one river card."}
+      :else {:board (into flop-cards (concat turn-cards river-cards))})))
 
-(defn parse-input
-  ([actions board pot] (parse-input actions board pot nil))
-  ([actions board pot hands]
-   (if (re-find #"[^a-zA-Z0-9./\s-]" actions)
-     {:error "Expected action codes."}
-     (let [hand (split-inline (str/trim actions) board pot)
-           {:keys [cards error]} (parse-board (:board hand))
-           holes (parse-hole-cards hands cards)
-           lines (groups (or (:actions hand) ""))]
-       (cond
-         (:error hand) hand
-         error {:error error}
-         (:error holes) holes
-         (> (count lines) (if (str/blank? pot) 4 3)) {:error "Actions can’t extend past the river."}
-         :else (cond-> {:board (apply str cards) :actions (join-groups lines)}
-                 hands (assoc :hole-cards (update-vals (:hole-cards holes) #(update % :cards str/join)))))))))
+(defn- inline-deal? [code]
+  (re-matches #"(?:[2-9TJQKA][CDHS])+" code))
 
-(defn hand-input [{:keys [board hole-cards] :as spot}]
-  {:actions (action-text spot) :board board :hole-cards hole-cards})
+(defn- import-sequence [rounds codes board]
+  (loop [[code & more] codes, [street & later :as remaining] rounds, actions {}, cards board]
+    (cond
+      (nil? street) {:error "Actions can’t extend past the river."}
+      (nil? code) {:actions actions :board cards}
+      (= "/" code) (recur more later actions cards)
+      (inline-deal? code)
+      (let [deal (parse-cards code)
+            opening? (and (= street :flop) (= rounds remaining) (empty? actions) (= 3 (count deal)))
+            next-rounds (if opening? remaining later)
+            offset ({:flop 0 :turn 3 :river 4} (first next-rounds))]
+        (cond
+          (or (nil? offset) (not= (count deal) (if (zero? offset) 3 1)) (< (count cards) offset))
+          {:error "Enter three flop cards together, then one card per street."}
+          (= offset (count cards)) (recur more next-rounds actions (into cards deal))
+          (= deal (subvec cards offset (+ offset (count deal)))) (recur more next-rounds actions cards)
+          :else {:error "Inline cards conflict with the board."}))
+      :else (recur more remaining (update actions street (fnil conj []) code) cards))))
 
-(defn parse-hand [{:keys [collected-pot hole-cards] :as spot} {:keys [actions board] :as draft}]
+(defn- parse-action-fields [fields board pot]
+  (let [actions (street-actions fields)
+        rounds (action-streets pot)
+        combined? #(or (= "/" %) (inline-deal? %))]
+    (cond
+      (some #(re-find #"[^a-zA-Z0-9./\s-]" %) (vals fields)) {:error "Expected action codes."}
+      (not-any? combined? (mapcat val actions)) {:actions actions :board board}
+      (= (keys actions) [(first rounds)]) (import-sequence rounds (get actions (first rounds)) board)
+      :else {:error "Enter actions for one street per field."})))
+
+(defn parse-hand [spot draft]
   (let [seats (scenario/seats spot)
-        hands (select-keys (:hole-cards draft) seats)
-        hand (parse-input actions board collected-pot hands)]
-    (if (:error hand)
-      hand
-      (assoc hand :hole-cards (merge (apply dissoc hole-cards seats) (:hole-cards hand))))))
+        {:keys [board error]} (parse-board-fields (:board draft))
+        hand (when-not error (parse-action-fields (:actions draft) board (:collected-pot spot)))
+        hands (into {} (for [seat seats
+                             :let [{:keys [cards face-down?]} (get-in draft [:hole-cards seat])]
+                             :when (not (str/blank? cards))]
+                         [seat (hole-hand cards face-down?)]))]
+    (if-let [problem (or error (:error hand) (board-error (:board hand)) (hole-error hands (:board hand)))]
+      {:error problem}
+      (assoc hand :hole-cards (merge (apply dissoc (:hole-cards spot) seats) hands)))))
 
 (defn- seat-cards [seats hands]
   (into {} (for [seat seats
                  :let [{:keys [cards face-down?]} (get hands seat)]]
              [seat (if (or face-down? (nil? cards)) [nil nil] cards)])))
 
-(defn- replay-street [spot previous i actions]
-  (let [line (if (zero? i) actions (str/replace-first actions #"^((?:[XCF]-)*)R(?=[\d.])" "$1B"))]
-    (if previous
-      (table/next-street-states previous line)
-      (scenario/table-states (cond-> (assoc spot :actions line)
-                               (and (pos? i) (str/blank? (:collected-pot spot)))
-                               (assoc :collected-pot "0"))))))
+(defn- opening-bet [codes]
+  (let [i (count (take-while #{"X" "C" "F"} codes))]
+    (if-let [code (get codes i)]
+      (assoc codes i (str/replace-first code #"^R(?=[\d.])" "B"))
+      codes)))
 
-(defn timeline [{:keys [board hole-cards collected-pot] :as spot}]
-  (let [{:keys [cards error]} (parse-board board)
-        seats (scenario/seats spot)
-        holes (parse-hole-cards (select-keys hole-cards seats) cards)
-        pairs (seat-cards seats (:hole-cards holes))
-        lines (street-actions spot)
-        start (if (str/blank? collected-pot) 0 1)
+(defn timeline [{:keys [actions board hole-cards collected-pot] :as spot}]
+  (let [seats (scenario/seats spot)
+        stacks (scenario/starting-stacks spot)
+        open-street #(table/opening-states seats stacks %1 %2 spot)
+        error (board-error board)
+        cards (if error [] board)
+        hands (select-keys hole-cards seats)
+        hole-problem (hole-error hands cards)
+        hand {:starting-stacks stacks :hole-cards (seat-cards seats (when-not hole-problem hands))}
+        start (if (nil? collected-pot) 0 1)
         end (max start (- (count cards) 2))
-        dealt [[] (vec (take 3 cards)) (vec (take 1 (drop 3 cards))) (vec (drop 4 cards))]]
+        dealt (deals cards)]
     (loop [i start, table nil, rows [], states []]
       (if-let [problem (when table (table/street-error table))]
-        {:states states :streets rows :hole-cards pairs :error problem}
-        (let [actions (get lines i "")
-              skip? (and (< i end) (str/blank? actions))
-              street-states (if (and skip? (zero? i))
-                              [(assoc (scenario/table-state (assoc spot :actions "" :collected-pot "0"))
-                                      :active-seat nil)]
-                              (replay-street spot table i actions))
+        (assoc hand :states states :streets rows :error problem)
+        (let [street (streets i)
+              codes (get actions street [])
+              skip? (and (< i end) (empty? codes))
+              street-states (cond
+                              (and skip? (zero? i)) [(assoc (first (open-street [] 0)) :active-seat nil)]
+                              (zero? i) (open-street codes nil)
+                              table (table/next-street-states table (opening-bet codes))
+                              :else (open-street (opening-bet codes) (or collected-pot 0)))
               state (peek street-states)
               visible (into (get (peek states) :cards []) (dealt i))
               states (if (and (empty? states) (seq visible))
                        [(assoc (first street-states) :cards [] :active-seat nil)]
                        states)
-              row {:street (streets i) :cards (dealt i) :history (:history state) :at (count states)}
+              row {:street street :cards (dealt i) :history (:history state) :at (count states)}
               rows (conj rows row)
               states (into states (map #(assoc % :cards visible)) street-states)]
           (if (< i end)
             (recur (inc i) (if skip? table state) rows states)
-            {:states states :streets rows :hole-cards pairs
-             :error (cond
-                      (> (count lines) (count streets)) "Actions can’t extend past the river."
-                      error error
-                      (:error holes) (:error holes)
-                      (:error state) (:error state)
-                      (some seq (drop (inc end) lines))
-                      (str "Enter the " (name (streets (inc end))) " to continue."))}))))))
+            (assoc hand :states states :streets rows
+                   :error (cond
+                            (and (pos? start) (:preflop actions)) "Clear preflop actions when using a starting pot."
+                            (some #{"/"} (:river actions)) "Actions can’t extend past the river."
+                            :else (or error hole-problem (:error state)
+                                      (when (some actions (drop (inc end) streets))
+                                        (str "Enter the " (name (streets (inc end))) " to continue.")))))))))))
 
 (defn table-state
   ([spot] (table-state (timeline spot) (:at spot)))
-  ([{:keys [states streets hole-cards error]} at]
+  ([{:keys [states streets hole-cards starting-stacks error]} at]
    (let [last-step (dec (count states))
          at (max 0 (min last-step (or at last-step)))
          state (states at)]
-     (cond-> (assoc state :at at :last-step last-step :streets streets
+     (cond-> (assoc state :at at :last-step last-step :streets streets :starting-stacks starting-stacks
                     :hole-cards (apply dissoc hole-cards (:folds state))
                     :last-actor (:active-seat (peek states)))
        error (assoc :error error)))))
 
 (defn through-position [{:keys [actions] :as spot} {:keys [at cards hole-cards streets]}]
-  (let [dealt (take-while #(<= (:at %) at) streets)
-        visible (into {} (for [[seat [a b]] hole-cards :when (and a b)]
-                           [seat {:cards (str a b) :face-down? false}]))
-        prefix (fn [line {start :at history :history}]
-                 (let [n (min (count history) (- at start))]
-                   (str/join "-" (take n (str/split line #"-")))))]
+  (let [visible (for [[seat [a b]] hole-cards :when (and a b)] seat)
+        played (into {} (for [{:keys [street history] start :at} streets
+                              :let [n (min (count history) (- at start))]
+                              :when (pos? n)]
+                          [street (subvec (get actions street) 0 n)]))]
     (-> spot
         (dissoc :at)
-        (assoc :board (apply str cards)
-               :hole-cards visible
-               :actions (join-groups (map prefix (groups actions) dealt))))))
+        (assoc :board cards :hole-cards (select-keys (:hole-cards spot) visible) :actions played))))

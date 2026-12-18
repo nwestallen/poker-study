@@ -4,9 +4,54 @@
             [helix.hooks :as hooks]
             [helix.dom :as d]
             [shadow.css :refer [css]]
-            [app.styles.forms :as form]))
+            [app.styles.forms :as form]
+            [app.utils.postflop :as postflop]))
+
+(def ^:private street-color
+  {:preflop (css :bg-fuchsia)
+   :flop (css :bg-red)
+   :turn (css :bg-green)
+   :river (css :bg-blue)})
+
+(def ^:private hand-input
+  (css :min-w-0 :w-full :h-7 :bg-white :text-charcoal
+       [:focus :outline :outline-2 :outline-charcoal]
+       [:narrow :h-9 :text-base]))
+
+(defn- street-width [values street]
+  (cond
+    (= :preflop street) (css :basis-28 [:narrow :basis-32])
+    (contains? values :preflop) (css :basis-32 [:desktop :basis-16] ["@container (min-width: 25rem)" :basis-16])
+    :else (css :basis-16)))
+
+(defn- paste-board! [event on-change]
+  (let [{:keys [cards]} (postflop/parse-board (.getData (.-clipboardData event) "text"))]
+    (when (> (count cards) 3)
+      (.preventDefault event)
+      (on-change [:board] (postflop/board-fields cards)))))
+
+(defnc StreetInputs [{:keys [title field values on-change]}]
+  {:helix/features {:fast-refresh true}}
+  (d/fieldset {:class-name (css :min-w-0 :container-inline)}
+    (d/legend {:class-name (css :font-bold)} title)
+    (d/div {:class-name (css :flex :flex-wrap :gap-2 [:narrow :mt-2])}
+      (for [street postflop/streets
+            :when (contains? values street)
+            :let [label (str/capitalize (name street))]]
+        (d/label {:key (name street)
+                  :class [(css :flex :flex-col :grow :min-w-0 [:narrow :gap-2])
+                          (street-width values street)]}
+          (d/span {:class [form/badge (street-color street)]} label)
+          (d/input {:type "text" :aria-label (str label " " (name field))
+                    :value (get values street) :auto-complete "off" :auto-capitalize "off"
+                    :auto-correct "off" :spell-check false
+                    :class [hand-input (css :rounded :px-1 [:desktop :text-sm] [:narrow :px-2])]
+                    :on-paste (when (and (= :board field) (= :flop street) (every? str/blank? (vals values)))
+                                #(paste-board! % on-change))
+                    :on-change #(on-change [field street] (.. % -target -value))}))))))
 
 (defnc HoleCardInput [{:keys [seat active? hand on-change]}]
+  {:helix/features {:fast-refresh true}}
   (let [{:keys [cards face-down?]} hand
         empty? (str/blank? cards)
         label (str (name seat) " hole cards")
@@ -18,10 +63,8 @@
           (name seat))
         (d/input {:type "text" :aria-label label :value (or cards "")
                   :aria-description (when active? "To act")
-                  :class-name (css :min-w-0 :w-full :h-7 :rounded-b :bg-white :text-charcoal :text-center
-                                   [:focus :outline :outline-2 :outline-charcoal]
-                                   [:narrow :h-9 :text-base])
-                  :auto-complete "off" :auto-capitalize "off" :spell-check false
+                  :class [hand-input (css :rounded-b :text-center)]
+                  :auto-complete "off" :auto-capitalize "off" :auto-correct "off" :spell-check false
                   :on-change #(on-change (assoc hand :cards (.. % -target -value)))}))
       (d/button {:type "button" :aria-label toggle :title toggle :disabled empty?
                  :class-name (css :absolute :top-0 :right-0 :flex :items-center :justify-center :rounded-tr :w-7 :h-7
@@ -37,6 +80,7 @@
             (d/path {:d "M3 3L21 21"})))))))
 
 (defnc HandHistoryForm [{:keys [value seats active-seat on-submit]}]
+  {:helix/features {:fast-refresh true}}
   (let [[draft set-draft!] (hooks/use-state nil)
         {:keys [actions board hole-cards] :as hand} (or draft value)
         [error set-error!] (hooks/use-state nil)
@@ -50,16 +94,8 @@
                    (when-not message (set-draft! nil))))]
     (d/form {:class [form/panel (css :grid :gap-2)]
              :on-submit submit}
-      (d/label {:class-name form/field}
-        (d/span {:class-name (css :font-bold)} "Action Sequence Input")
-        (d/input {:type "text" :class-name form/input :value actions :auto-complete "off"
-                  :auto-capitalize "off" :spell-check false
-                  :on-change #(change! [:actions] (.. % -target -value))}))
-      (d/label {:class-name form/field}
-        (d/span {:class-name (css :font-bold)} "Board Input")
-        (d/input {:type "text" :class-name form/input :value board :auto-complete "off"
-                  :auto-capitalize "off" :spell-check false
-                  :on-change #(change! [:board] (.. % -target -value))}))
+      ($ StreetInputs {:title "Action Sequence Input" :field :actions :values actions :on-change change!})
+      ($ StreetInputs {:title "Board Input" :field :board :values board :on-change change!})
       (when (seq seats)
         (d/fieldset {:class-name (css :min-w-0)}
           (d/legend {:class-name (css :font-bold)} "Hole cards")

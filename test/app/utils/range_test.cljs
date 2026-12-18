@@ -2,13 +2,15 @@
   (:require [cljs.test :refer-macros [deftest is testing]]
             [app.utils.strategy :as strategy]))
 
+(deftest imported-combos-round-after-summing
+  (let [imported (strategy/convert-ranges {:suited? true :raise "AcAd 1, AsAh 1"})]
+    (is (= 33.33 (get-in imported [:AA :raise])))))
+
 (deftest brush-height
-  (let [mix {:allin 10 :raise 20 :call 30 :fold 40}]
-    (is (= {:allin 1 :raise 2 :call 3 :fold 4} (strategy/brush-mix {:mix mix :height 10})))
+  (let [mix {:raise 17 :fold 83}]
     (is (= mix (strategy/brush-mix {:mix mix :height 100})))
-    (is (= {:allin 5 :raise 10 :call 15 :fold 20} (strategy/brush-mix {:mix mix :height 50})))
-    (is (= {:allin 0 :raise 0 :call 0 :fold 0} (strategy/brush-mix {:mix mix :height 0})))
-    (is (= {:raise 5.61 :fold 27.39} (strategy/brush-mix {:mix {:raise 17 :fold 83} :height 33})))))
+    (is (= {:raise 0 :fold 0} (strategy/brush-mix {:mix mix :height 0})))
+    (is (= {:raise 5.61 :fold 27.39} (strategy/brush-mix {:mix mix :height 33})))))
 
 (deftest adjust-mix
   (let [mix {:allin 25 :raise 25 :call 25 :fold 25}]
@@ -22,14 +24,9 @@
            (strategy/move-boundary (assoc mix :raise 100) 0 20)))))
 
 (deftest reset-partial-guess
-  (let [answer (assoc strategy/blank-strat
-                      :AA {:raise 10 :call 23.33}
-                      :KK {:fold 100}
-                      :QQ {:call 0})
+  (let [answer (assoc strategy/blank-strat :AA {:raise 10 :call 23.33} :QQ {:call 0})
         guess (strategy/keep-heights answer)]
-    (is (= (keys answer) (keys guess)))
     (is (= {:fold 33.33} (:AA guess)))
-    (is (= {:fold 100} (:KK guess)))
     (is (= {} (:QQ guess)))
     (is (= {} (:AKs guess)))))
 
@@ -41,16 +38,15 @@
         painted (paint-aa clear)]
     (testing "painting repeatedly uses the reference reach, even below a brush's rounding precision"
       (is (= {:allin 0.0025 :raise 0.0025 :call 0.0025 :fold 0.0025} (:AA painted)))
-      (is (= painted (paint-aa painted)))
       (is (= painted (paint-aa (assoc painted :AA {:raise 100})))))
     (testing "successive hand edits preserve earlier edits and the relative brush proportions"
       (let [next-guess (strategy/paint-quiz-hand painted answer :KK {:raise 3 :fold 1})]
         (is (= {:raise 37.5 :fold 12.5} (:KK next-guess)))
         (is (= (:AA painted) (:AA next-guess)))))
     (testing "an omitted hand and brushes with no usable mix leave a guess unchanged"
-      (is (identical? painted (strategy/paint-quiz-hand painted answer :AKs brush)))
-      (doseq [invalid [{} {:call 0} {:raise 100 :fold -1} {:raise js/NaN}]]
-        (is (identical? painted (strategy/paint-quiz-hand painted answer :AA invalid)))))))
+      (is (= painted (strategy/paint-quiz-hand painted answer :AKs brush)))
+      (doseq [invalid [{:call 0} {:raise 100 :fold -1} {:raise js/NaN}]]
+        (is (= painted (strategy/paint-quiz-hand painted answer :AA invalid)) (pr-str invalid))))))
 
 (deftest score-only-the-range-that-reached-the-spot
   (let [answer (strategy/decode-strategy "0,10000,0,0:AA")

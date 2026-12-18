@@ -16,6 +16,7 @@
       table)))
 
 (defnc RangeTest []
+  {:helix/features {:fast-refresh true}}
   (let [location (router/useLocation)
         query (.-search location)
         spot (hooks/use-memo [query] (postflop/from-params (js/URLSearchParams. query)))

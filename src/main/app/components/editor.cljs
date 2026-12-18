@@ -9,17 +9,12 @@
             [app.components.studylayout :refer [StudyLayout strategy-layout]]
             [app.styles.forms :as form]
             [app.utils.postflop :as postflop]
-            [app.utils.scenario :as scenario]
             [app.utils.strategy :refer [encode-strategy]]))
 
 (defn- use-table [spot]
   (let [{:keys [actions board hole-cards table-size stack-size stack-overrides collected-pot ante big-blind-ante? at]} spot
-        settings (into [actions board table-size stack-size collected-pot ante big-blind-ante?]
-                       (mapcat (fn [seat]
-                                 (let [{:keys [cards face-down?]} (get hole-cards seat)]
-                                   [(get stack-overrides seat) cards face-down?]))
-                               scenario/positions))
-        hand (hooks/use-memo settings (postflop/timeline spot))]
+        hand (hooks/use-memo [actions board hole-cards table-size stack-size stack-overrides collected-pot ante big-blind-ante?]
+               (postflop/timeline spot))]
     (hooks/use-memo [hand at] (postflop/table-state hand at))))
 
 (defnc CopyTestURL [{:keys [on-copy]}]
@@ -37,11 +32,14 @@
       (or message "Test URL"))))
 
 (defnc Editor []
+  {:helix/features {:fast-refresh true}}
   (let [location (router/useLocation)
         navigate (router/useNavigate)
         query (.-search location)
         params (hooks/use-memo [query] (js/URLSearchParams. query))
-        spot (hooks/use-memo [params] (postflop/from-params params))
+        last-edit (hooks/use-ref nil)
+        spot (hooks/use-memo [params]
+               (if (= query (:search @last-edit)) (:spot @last-edit) (postflop/from-params params)))
         table (use-table spot)
         encoded (.get params "strategy")
         copy-test-url! (fn []
@@ -52,8 +50,10 @@
                            (js/Promise.reject)))
         update-spot! (fn [changes]
                        (let [answer (if-let [strategy (:strategy changes)] (encode-strategy strategy) encoded)
-                             updated (postflop/to-params (merge spot changes) answer)]
-                         (navigate #js {:search (str updated) :hash (.-hash location)}
+                             updated (merge spot changes)
+                             search (str "?" (postflop/to-params updated answer))]
+                         (reset! last-edit {:search search :spot updated})
+                         (navigate #js {:search search :hash (.-hash location)}
                                    #js {:replace true :flushSync true})))]
     (hooks/use-effect
      [spot]
