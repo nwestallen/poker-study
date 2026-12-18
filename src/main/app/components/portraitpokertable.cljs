@@ -5,9 +5,8 @@
             [app.components.felt :as felt :refer [Felt]]))
 
 (def ^:private seat-style
-  (css :absolute [:focus-within {:z-index 1}]
-       {:transform "translate(-50%, -50%)"
-        :left "calc(50% + var(--rail-x) * var(--felt-length) + var(--normal-x) * var(--seat-offset))"
+  (css :absolute :-translate-1of2 [:focus-within :z-1]
+       {:left "calc(50% + var(--rail-x) * var(--felt-length) + var(--normal-x) * var(--seat-offset))"
         :top "calc(50% + var(--rail-y) * var(--felt-length) + var(--normal-y) * var(--seat-offset))"
         :width "16%"}))
 
@@ -23,7 +22,7 @@
         normal-y (- (js/Math.cos angle))
         center-x (* side (min distance half-straight (- half-perimeter distance)))
         along (/ (+ center-x (* radius normal-x)) felt/table-width)
-        bet-y (* along 0.8)]
+        bet-y (- (* along 0.8) (* normal-x 0.035))]
     {:--rail-x (/ (* -1 radius normal-y) felt/table-width)
      :--rail-y along
      :--normal-x (- normal-y)
@@ -34,10 +33,10 @@
   (let [n (count seats)]
     (d/div {:class-name (css :w-full {:container "poker-table / inline-size"})}
       (d/div {:class-name (css :relative
-                               {:--felt-length "145cqw" :--seat-offset "9cqw"
-                                :aspect-ratio "100 / 183"})}
-        ($ Felt {:class-name (css :absolute
-                                 {:left "50%" :top "50%" :width "var(--felt-length)"
+                               {:--felt-length "145cqw" :--seat-offset "7.5cqw"
+                                :aspect-ratio "100 / 190"})}
+        ($ Felt {:class-name (css :absolute :left-1of2 :top-1of2
+                                 {:width "var(--felt-length)"
                                   :transform "translate(-50%, -50%) rotate(90deg)"
                                   :filter "drop-shadow(1px 2px 2px rgb(0 0 0 / 22%))"})})
         board
@@ -46,9 +45,8 @@
             (d/div {:key id :style (seat-position i n)}
               (d/div {:class-name seat-style} player)
               (when bet
-                (d/div {:class-name (css :absolute
-                                         {:transform "translate(-50%, -50%)"
-                                          :left "calc(50% + var(--rail-x) * var(--felt-length) * 0.57)"
+                (d/div {:class-name (css :absolute :-translate-1of2
+                                         {:left "calc(50% + var(--rail-x) * var(--felt-length) * 0.57)"
                                           :top "calc(50% + var(--bet-y) * var(--felt-length))"})}
                   bet))))
           seats)))))

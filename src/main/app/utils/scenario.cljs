@@ -47,16 +47,19 @@
 (defn- amount [text default]
   (if (str/blank? text) default (or (parse-double text) js/NaN)))
 
-(defn starting-stacks [{:keys [table-size stack-size stack-overrides]}]
+(defn seats [{:keys [table-size]}]
+  (get seatnames (keyword table-size)))
+
+(defn starting-stacks [{:keys [stack-size stack-overrides] :as spot}]
   (let [depth (stack-depth stack-size)]
-    (into {} (for [seat (get seatnames (keyword table-size))]
+    (into {} (for [seat (seats spot)]
                [seat (get stack-overrides seat depth)]))))
 
 (defn starting-pot [text]
   (amount text nil))
 
-(defn table-states [{:keys [table-size actions collected-pot ante big-blind-ante?] :as spot}]
-  (opening-states (get seatnames (keyword table-size)) (starting-stacks spot) actions
+(defn table-states [{:keys [actions collected-pot ante big-blind-ante?] :as spot}]
+  (opening-states (seats spot) (starting-stacks spot) actions
                   (starting-pot collected-pot) {:ante (amount ante 0) :big-blind-ante? big-blind-ante?}))
 
 (defn table-state [spot]

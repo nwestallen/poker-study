@@ -20,7 +20,7 @@
         query (.-search location)
         spot (hooks/use-memo [query] (postflop/from-params (js/URLSearchParams. query)))
         table (hooks/use-memo [spot] (test-table spot))]
-    ($ StudyLayout {:header (d/h2 {:class-name (css :font-bold :text-2xl :text-shadow-md {:overflow-wrap "anywhere"})}
+    ($ StudyLayout {:header (d/h2 {:class-name (css :font-bold :text-2xl :wrap-anywhere)}
                               (or (not-empty (:title spot)) "Range Test"))}
       ($ Scenario {:table table})
       ($ StrategyTest {:key (.-key location) :class-name strategy-layout :answer (:strategy spot)}))))

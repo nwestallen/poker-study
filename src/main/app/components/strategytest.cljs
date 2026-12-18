@@ -15,8 +15,8 @@
   (<>
    (d/div {:class-name (css :flex :flex-col :w-full :rounded-xl :p-2 :shadow-xl :bg-gray
                             [:narrow :grid :gap-y-2 :min-w-0 :items-center :p-3 :rounded-lg :shadow-none]
-                            [:wide-stacked {:grid-template-columns "auto minmax(0, 1fr)" :column-gap "2.25rem"}])}
-     (d/div {:class-name (css :shadow-lg :text-shadow-md
+                            [:wide-stacked :gap-x-9 {:grid-template-columns "auto minmax(0, 1fr)"}])}
+     (d/div {:class-name (css :shadow-lg
                               [:narrow :justify-self-center :shadow-none {:width "min(32vw, 7rem)"}]
                               [:wide-stacked :w-20 {:grid-row "1 / span 2"}])}
        ($ CardSquare {:label "AA" :mix mix}))

@@ -15,7 +15,7 @@
         diameter (- table-height rail-width)]
     (d/svg {:width "100%" :viewBox (str "0 0 " table-width " " table-height)
             :fill "none" :aria-hidden true
-            :class-name (or class-name (css {:padding "7%" :filter "drop-shadow(2px 2px 2px rgba(0,0,0,0.2))"}))}
+            :class-name (or class-name (css :drop-shadow {:padding "7%"}))}
       (d/rect {:x inset :y inset :width (- table-width rail-width) :height diameter
                :rx (/ diameter 2) :ry (/ diameter 2) :stroke-width rail-width
                :fill (theme/color :green) :stroke (theme/color :charcoal)}))))
@@ -25,10 +25,10 @@
     (let [chips (stack-chips (* 2 amount))
           layer-step (min 6 (/ 50 (max 1 (dec (count chips)))))]
       (d/div {:role (when pot "group") :aria-label (when pot (str "Pot " amount "BB"))
-              :class-name (str (css :flex :items-center :whitespace-nowrap
-                                    {:font-size "clamp(0.5625rem, 2.55cqw, 0.71875rem)"}
-                                    ["@container poker-table (max-width: 18rem)" {:font-size "0.53125rem"}])
-                               " " (if pot (css {:gap "0.35em"}) (css :flex-col {:gap "0.25em"})))}
+              :class [(css :flex :items-center :whitespace-nowrap
+                           {:font-size "clamp(0.5625rem, 2.55cqw, 0.71875rem)"}
+                           ["@container poker-table (max-width: 18rem)" {:font-size "0.53125rem"}])
+                      (if pot (css {:gap "0.35em"}) (css :flex-col {:gap "0.25em"}))]}
         (d/span {:class-name (css :relative {:width "1.4em" :height "1.5em"}
                                   ["@container poker-table (max-width: 18rem)" {:width "1.2em"}])
                  :aria-hidden true}
@@ -40,13 +40,12 @@
           (str amount "BB"))))))
 
 (defnc BoardAndPot [{:keys [cards collected-pot]}]
-  (d/div {:class-name (css :absolute :flex :flex-col :items-center
-                           {:left "50%" :top "50%" :width "35%" :transform "translate(-50%, -50%)"
-                            :gap "clamp(0.5rem, 2.4cqw, 0.7rem)"})}
+  (d/div {:class-name (css :absolute :left-1of2 :top-1of2 :-translate-1of2 :flex :flex-col :items-center
+                           {:width "35%" :gap "clamp(0.5rem, 2.4cqw, 0.7rem)"})}
     (when (seq cards)
       (d/div {:role "group" :aria-label "Board"
               :class-name (css :flex :justify-center :w-full)}
         (for [card cards]
-          (d/div {:key card :class-name (css {:width "20%" :padding "0.35cqw"})}
+          (d/div {:key card :class-name (css :w-1of5 {:padding "0.35cqw"})}
             (card-img card)))))
     ($ Bet {:amount collected-pot :pot true})))

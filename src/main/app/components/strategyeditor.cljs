@@ -11,17 +11,15 @@
             [app.utils.strategy :refer [all-fold brush-mix convert-ranges simplify-strat]]))
 
 (def ^:private height-style
-  (css :box-content :bg-transparent
-       {:writing-mode "vertical-lr" :direction "rtl" :appearance "none"
-        :vertical-align "bottom" :width "14px"}
+  (css :box-content :bg-transparent :align-bottom :appearance-none
+       {:writing-mode "vertical-lr" :direction "rtl" :width "14px"}
        ["&::-webkit-slider-runnable-track" :w-full :h-full :bg-charcoal :shadow-lg :rounded-sm]
        ["&::-moz-range-track" :w-full :h-full :bg-charcoal :shadow-lg :rounded-sm]
-       ["&::-webkit-slider-thumb" :border-0
-        {:appearance "none" :background-color "lightgrey" :width "20px" :height "14px"
-         :margin-left "-3px" :border-radius "3px" :cursor "pointer"}]
-       ["&::-moz-range-thumb" :border-0
+       ["&::-webkit-slider-thumb" :border-0 :cursor-pointer :appearance-none
         {:background-color "lightgrey" :width "20px" :height "14px"
-         :border-radius "3px" :cursor "pointer"}]
+         :margin-left "-3px" :border-radius "3px"}]
+       ["&::-moz-range-thumb" :border-0 :cursor-pointer
+        {:background-color "lightgrey" :width "20px" :height "14px" :border-radius "3px"}]
        [:narrow {:padding "0 5px" :height "min(32vw, 7rem)"}]
        [:wide-stacked :h-20]))
 
@@ -32,7 +30,7 @@
                             [:wide-stacked {:grid-row "1 / span 2"}])}
      (d/input {:type "range" :aria-label "Range height" :min 0 :max 100 :value height
                :class-name height-style :on-change #(on-change (.. % -target -valueAsNumber))}))
-   (d/div {:class-name (css :min-w-min {:margin-left "5%" :width "20%" :margin-top "20%"}
+   (d/div {:class-name (css :min-w-min :w-1of5 {:margin-left "5%" :margin-top "20%"}
                             [:narrow :m-0 :w-14 {:grid-column "3" :grid-row "1"}]
                             [:wide-stacked {:grid-row "1 / span 2"}])}
      (d/label {:class-name (css :flex :flex-col :p-1 :rounded-md :text-white :text-center :text-xs
@@ -49,18 +47,18 @@
                               :p-3 :rounded-lg :shadow-none
                               {:grid-template-columns "minmax(0, 1fr) auto minmax(0, 1fr)"}]
                              [:wide-stacked {:grid-template-columns "auto auto auto minmax(0, 1fr)"}])}
-      (d/div {:class-name (css :flex :flex-col :w-full [:narrow {:display "contents"}])}
-        (d/div {:class-name (css :shadow-lg :text-shadow-md
+      (d/div {:class-name (css :flex :flex-col :w-full [:narrow :contents])}
+        (d/div {:class-name (css :shadow-lg
                                  [:narrow :justify-self-end :shadow-none
                                   {:grid-column "1" :grid-row "1" :width "min(32vw, 7rem)"}]
                                  [:wide-stacked :w-20 {:grid-row "1 / span 2"}])}
           ($ CardSquare {:label "AA" :mix (brush-mix value)}))
         (d/div {:class-name (css {:height "14px" :margin-top "5%"}
-                                 [:narrow :h-auto :mt-0 :w-full {:grid-column "1 / -1" :grid-row "2"}]
+                                 [:narrow :h-auto :mt-0 :w-full :col-span-full {:grid-row "2"}]
                                  [:wide-stacked {:grid-column "4" :grid-row "1"}])}
           ($ MixSlider {:mix mix :on-change change-mix!}))
         (d/div {:class-name (css :shadow-lg {:margin-top "5%"}
-                                 [:narrow :shadow-none :mt-0 :w-full {:grid-column "1 / -1" :grid-row "3"}]
+                                 [:narrow :shadow-none :mt-0 :w-full :col-span-full {:grid-row "3"}]
                                  [:wide-stacked {:grid-column "4" :grid-row "2"}])}
           ($ ActionInputs {:mix mix :on-change change-mix!})))
       ($ HeightSlider {:height height :on-change #(on-change (assoc value :height %))}))))

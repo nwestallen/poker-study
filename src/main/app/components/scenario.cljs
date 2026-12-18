@@ -7,11 +7,11 @@
             [app.components.pokerseat :refer [PokerSeat]]
             [app.components.pokertable :refer [PokerTable]]))
 
-(defn- seat-views [{:keys [seats stacks bets active-seat button-seat folds]} starting-stacks on-stack-change]
+(defn- seat-views [{:keys [seats stacks bets active-seat button-seat folds hole-cards]} starting-stacks on-stack-change]
   (for [seat seats
         :let [bet (get bets seat)]]
     {:id (name seat)
-     :player ($ PokerSeat {:title (name seat) :stack (get stacks seat)
+     :player ($ PokerSeat {:title (name seat) :stack (get stacks seat) :cards (get hole-cards seat)
                            :active (= seat active-seat) :dealer (= seat button-seat) :fold (contains? folds seat)
                            :starting-stack (get starting-stacks seat)
                            :on-stack-change (when on-stack-change #(on-stack-change seat %))})
@@ -21,7 +21,7 @@
   (let [{:keys [streets at last-step last-actor cards collected-pot error]} table]
     (d/section {:aria-label "Scenario" :class-name (css :min-w-0)}
       (d/div {:class-name (css :w-full :border :border-charcoal :rounded-xl :shadow-md
-                               ["@media (aspect-ratio < 1)" :mx-auto {:max-width "28rem"}])}
+                               [:portrait :mx-auto :max-w-md])}
         (d/div {:role "group" :aria-label "Action sequence"}
           children
           ($ ActionHistory {:streets streets :at at :last-step last-step

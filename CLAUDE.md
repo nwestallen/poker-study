@@ -81,8 +81,8 @@ React Router defines two routes in `app.core`.
 
 Both pages use `StudyLayout` and own their title and URL handling. The
 `Scenario` component renders the action history and table from a table state.
-`HandReplayer` adds playback controls, seeking, table settings and the action
-and board form. The `Strategy` component renders a chart and its summary.
+`HandReplayer` adds playback controls, seeking, table settings and a form for
+actions, board and hole cards. The `Strategy` component renders a chart and its summary.
 `StrategyEditor` and `StrategyTest` supply their own painting behavior and
 controls. These components accept data and callbacks without a router.
 
@@ -100,17 +100,27 @@ parameters. The editor accepts action codes separated by street with slashes
 or inline deals. Links omit the default all-fold grid. The range editor
 uses 169 hand classes.
 
+Editor stores each assigned pair in a position parameter such as `BTN_cards`.
+`BTN_hidden=1` keeps the pair in the editor URL while showing two card backs.
+`app.utils.postflop/parse-hand` validates seated pairs against each other and
+the full board, preserving submitted pairs at positions outside the current
+table. The timeline stores one `:hole-cards` map for the whole hand.
+`table-state` omits seats that have folded at the selected step. Remaining
+seats have two visible card codes or `[nil nil]` for hidden and unassigned
+hands. Rewinding restores the original pair and visibility.
+
 Editor memoizes a vector of table states for the submitted hand. The optional
 `at` parameter indexes that vector. Zero is the opening position. Each accepted
 action and each board deal adds one position, including deals with no betting.
 Missing or malformed indices select the end and integers are clamped to the
-valid range. Seeking keeps all actions and board cards in the URL. Submitting
-the action and board form returns to the end.
+valid range. Seeking keeps all actions and cards in the URL. Submitting
+the hand history form returns to the end.
 
 The Test URL button copies a link to `/`. `through-position` keeps the title,
-answer, settings, visible board and actions through the selected step. It
-omits `at` and all later actions and cards. Opening a full hand with `at` on
-Test applies the same truncation before rendering.
+answer, settings, face-up hole cards, visible board and actions through the
+selected step. It omits hidden, folded and absent hands, `at` and all later
+actions and deals. Opening a full hand with `at` on Test applies the same
+truncation before rendering.
 
 ### The strategy data model (`app.utils.strategy`)
 
@@ -198,8 +208,9 @@ The table labels show the full amounts. Each stack uses up to 256 chip images.
 `CardSquare` renders a single mix, including the brush preview. `CardChart`
 uses the canonical hand order and accepts optional `:highlighted` hands.
 Only a chart with an `:on-paint` callback handles pointer gestures or shows
-painting hover styles. Each callback receives the hands crossed since the
-last pointer event. The accuracy report uses read-only charts.
+painting hover styles. The chart uses each cell’s `data-hand` attribute for
+pointer hit testing. Each callback receives the hands crossed since the last
+pointer event. The accuracy report uses read-only charts.
 
 `EditorBrush` edits a mix and range height. Editor uses `brush-mix` for both
 the preview and painting. `TestBrush` edits a mix and includes `MixButtons`
@@ -209,15 +220,33 @@ boundaries between actions in `app.utils.strategy/actions` order.
 
 `Scenario` projects the replay into action history, board and seat elements.
 It binds the position to each stack callback. A `PokerSeat` receives its own
-values and reports the new amount. `EditableStack` owns the draft and focus,
-and `SeatIcon` owns the SVG and its hover styling. Both `PokerTable` layouts
-position the same player, bet and board elements.
+values and reports the new amount. It renders `HoleCards` outside the stack
+button. Hole cards stay upright. `card-img` uses the board sprite sheet for
+faces and `docs/blackback.svg` for backs. `EditableStack` owns the draft and
+focus, and `SeatIcon` owns the SVG and its hover styling. Both `PokerTable`
+layouts position the same seat, bet and board elements.
+
+`HandHistoryForm` holds a single draft for actions, board, hole cards and
+visibility. Replacing a hidden pair keeps it hidden. Submitting a blank
+field clears the assignment. The table and Test URL use the submitted hand.
+
+Keep instructions and examples off the page. Use clear labels and show
+concise validation feedback only when input needs correction.
 
 Pass values and setters directly to controls. Use a callback when an event
-needs translation. Keep layout styles on wrappers or pass them as
-`:class-name` to a child. Keep selectors for internal markup in the component
-that renders it. The range chart uses the hand cell’s `data-hand` attribute
-for pointer hit testing.
+needs translation.
+
+Style each element directly with shadow-css utility keywords, theme aliases
+and variants, e.g. `:class-name (css :flex :gap-2 [:narrow :flex-col])`.
+Keep layout utilities on the container. Use Helix’s `:class` vector to
+combine generated classes, e.g. `:class [form/button (css :flex-none)]`.
+Check the installed shadow-css aliases and `src/dev/build.clj` for available
+utilities. Avoid hand-written class names, component stylesheets and
+selectors that reach into a child’s markup.
+
+Only use property maps or scoped selectors inside `(css ...)` when utilities
+and variants can’t express a rule, as with slider thumbs. Reserve `:style`
+for values computed at runtime, such as seat coordinates.
 
 ## Source layout
 

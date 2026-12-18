@@ -11,10 +11,9 @@
 
 (defn- arrow [label icon disabled? on-click]
   (d/button {:type "button" :aria-label label :disabled disabled? :on-click on-click
-             :class-name (css :flex :items-center :justify-center :rounded :text-charcoal
-                              {:width "2.5rem" :height "2rem"}
-                              ["&:enabled:hover" :bg-gray-100 :cursor-pointer]
-                              ["&:disabled" {:opacity 0.25}])}
+             :class-name (css :flex :items-center :justify-center :rounded :text-charcoal :w-10 :h-8
+                              [:enabled-hover :bg-gray-100 :cursor-pointer]
+                              [:disabled :opacity-25])}
     (d/svg {:width 18 :height 18 :viewBox "0 0 18 18" :aria-hidden true
             :fill "none" :stroke "currentColor" :stroke-width 2 :stroke-linecap "round" :stroke-linejoin "round"}
       (d/path {:d (case icon
@@ -28,16 +27,21 @@
           :class-name (css :flex :justify-center :items-center :gap-1 :py-0.5 :border-b :border-gray-200)}
     (arrow "Jump to start of hand" :first (zero? at) #(on-seek 0))
     (arrow "Previous step" :previous (zero? at) #(on-seek (dec at)))
-    (d/span {:class-name (css :text-xs :font-medium :text-charcoal :text-center
-                              {:font-variant-numeric "tabular-nums" :min-width "3rem"})
+    (d/span {:class-name (css :text-xs :font-medium :text-charcoal :text-center :min-w-12
+                              {:font-variant-numeric "tabular-nums"})
              :aria-live "polite"}
       (str at " / " last-step))
     (arrow "Next step" :next (= at last-step) #(on-seek (inc at)))
     (arrow "Jump to end of hand" :last (= at last-step) #(on-seek last-step))))
 
 (defnc HandReplayer [{:keys [spot table on-change]}]
-  (let [{:keys [actions board table-size stack-overrides collected-pot ante big-blind-ante?]} spot
-        {:keys [at last-step]} table
+  (let [{:keys [table-size stack-overrides collected-pot ante big-blind-ante?]} spot
+        {:keys [at last-step seats active-seat]} table
+        hand (postflop/hand-input spot)
+        submit! (fn [draft]
+                  (let [{:keys [error] :as parsed} (postflop/parse-hand spot draft)]
+                    (when-not error (on-change (assoc parsed :at nil)))
+                    error))
         seek! (when (pos? last-step) #(on-change {:at %}))]
     (d/section {:aria-label "Hand replayer"
                 :class-name (css :flex :flex-col :min-w-0 :gap-4 [:narrow :gap-3])}
@@ -53,6 +57,5 @@
                      :disabled? (some? (scenario/starting-pot collected-pot))
                      :on-change #(on-change {:ante %})
                      :on-mode-change #(on-change {:big-blind-ante? %})}))
-      ($ HandHistoryForm {:key (str actions "/" board)
-                          :actions (postflop/action-text spot) :board board :pot collected-pot
-                          :on-submit #(on-change (assoc % :at nil))}))))
+      ($ HandHistoryForm {:key (pr-str hand) :value hand :seats seats
+                          :active-seat active-seat :on-submit submit!}))))

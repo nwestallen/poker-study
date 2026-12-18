@@ -1,62 +1,39 @@
 (ns app.styles.cards
   (:require [shadow.css :refer [css]]))
 
+(def ^:private dimensions
+  (css :w-full {:aspect-ratio "5 / 7"}))
+
+(def ^:private back
+  (css {:background "url(\"../blackback.svg\") center / cover no-repeat"}))
+
+(def ^:private sprite
+  (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"
+        :background-size "1300% 500%"}))
+
+(def ^:private ranks
+  {"A" (css {:background-position-x "0%"})
+   "K" (css {:background-position-x "8.33%"})
+   "Q" (css {:background-position-x "16.67%"})
+   "J" (css {:background-position-x "25%"})
+   "T" (css {:background-position-x "33.33%"})
+   "9" (css {:background-position-x "41.67%"})
+   "8" (css {:background-position-x "50%"})
+   "7" (css {:background-position-x "58.33%"})
+   "6" (css {:background-position-x "66.67%"})
+   "5" (css {:background-position-x "75%"})
+   "4" (css {:background-position-x "83.33%"})
+   "3" (css {:background-position-x "91.67%"})
+   "2" (css {:background-position-x "100%"})})
+
+(def ^:private suits
+  {"s" (css {:background-position-y "0%"})
+   "h" (css {:background-position-y "25%"})
+   "c" (css {:background-position-y "50%"})
+   "d" (css {:background-position-y "75%"})})
+
 (def cards
-  {
-   "As" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "0% 0%"})
-   "Ks" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "8.33% 0%"})
-   "Qs" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "16.67% 0%"})
-   "Js" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "25% 0%"})
-   "Ts" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "33.33% 0%"})
-   "9s" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "41.67% 0%"})
-   "8s" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "50% 0%"})
-   "7s" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "58.33% 0%"})
-   "6s" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "66.67% 0%"})
-   "5s" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "75% 0%"})
-   "4s" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "83.33% 0%"})
-   "3s" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "91.67% 0%"})
-   "2s" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "100% 0%"})
-
-   "Ah" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "0% 25%"})
-   "Kh" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "8.33% 25%"})
-   "Qh" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "16.67% 25%"})
-   "Jh" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "25% 25%"})
-   "Th" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "33.33% 25%"})
-   "9h" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "41.67% 25%"})
-   "8h" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "50% 25%"})
-   "7h" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "58.33% 25%"})
-   "6h" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "66.67% 25%"})
-   "5h" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "75% 25%"})
-   "4h" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "83.33% 25%"})
-   "3h" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "91.67% 25%"})
-   "2h" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "100% 25%"})
-
-   "Ac" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "0% 50%"})
-   "Kc" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "8.33% 50%"})
-   "Qc" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "16.67% 50%"})
-   "Jc" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "25% 50%"})
-   "Tc" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "33.33% 50%"})
-   "9c" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "41.67% 50%"})
-   "8c" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "50% 50%"})
-   "7c" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "58.33% 50%"})
-   "6c" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "66.67% 50%"})
-   "5c" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "75% 50%"})
-   "4c" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "83.33% 50%"})
-   "3c" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "91.67% 50%"})
-   "2c" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "100% 50%"})
-
-   "Ad" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "0% 75%"})
-   "Kd" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "8.33% 75%"})
-   "Qd" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "16.67% 75%"})
-   "Jd" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "25% 75%"})
-   "Td" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "33.33% 75%"})
-   "9d" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "41.67% 75%"})
-   "8d" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "50% 75%"})
-   "7d" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "58.33% 75%"})
-   "6d" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "66.67% 75%"})
-   "5d" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "75% 75%"})
-   "4d" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "83.33% 75%"})
-   "3d" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "91.67% 75%"})
-   "2d" (css {:background-image "url(\"../PokerSpriteSheet-4.png\")"} {:background-size "1300% 500%"} {:aspect-ratio "5 / 7"} {:width "100%"} {:background-position "100% 75%"})
-   }
-  )
+  (into {:back [dimensions back]}
+        (for [[rank column] ranks
+              [suit row] suits]
+          [(str rank suit) [dimensions sprite column row]])))

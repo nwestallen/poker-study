@@ -10,14 +10,13 @@
 
 (def ^:private ranks (reverse strategy/ranks))
 (def ^:private rows (map vector ranks (partition 13 (keys strategy/blank-strat))))
-(def ^:private hover-style (css [:hover :cursor-pointer {:--card-shade "0.1"}]))
 
 (defnc CardSquare [{:keys [hand label mix dimmed? class-name paintable?]}]
   {:wrap [memo]}
   (let [clip-id (useId)
         height (strategy/mix-height mix)]
     (d/svg {:viewBox "0 0 100 100" :width "100%" :height "100%" :fontSize 36
-            :class-name (if paintable? (str class-name " " hover-style) class-name)
+            :class [class-name (when paintable? (css [:hover :cursor-pointer]))]
             :data-hand (some-> hand name)}
       (d/rect {:width 100 :height 100 :rx 10 :fill (theme/color :charcoal)})
       (d/defs
@@ -31,11 +30,14 @@
                             :width (* 100 (/ pct height)) :height height :fill color}))
                  (range) (reductions + 0 (map :pct segments)) segments))))
       (d/text {:x 50 :y 50 :textAnchor "middle" :dominantBaseline "middle"
-               :fontWeight 500 :fill "white" :class-name (css :select-none)}
+               :class-name (css :select-none :font-medium :fill-white)}
         (if hand (name hand) label))
       (when hand
         (d/rect {:width 100 :height 100
-                 :opacity (if (or dimmed? (zero? height)) 0.5 "var(--card-shade, 0)")})))))
+                 :class-name (cond
+                               (or dimmed? (zero? height)) (css :opacity-50)
+                               paintable? (css :opacity-0 [:hover :opacity-10])
+                               :else (css :opacity-0))})))))
 
 (defn- hand-at [chart x y]
   (when-let [cell (some-> (js/document.elementFromPoint x y) (.closest "[data-hand]"))]
@@ -81,20 +83,18 @@
      :on-lost-pointer-capture #(when (= (.-target %) (.-currentTarget %)) (finish! %))}))
 
 (def ^:private chart-style
-  (css :grid {:grid-template-columns "repeat(14, 7%)" :gap "1px" :width "fit-content" :height "100%"}
-       [:narrow :w-full
-        {:height "auto" :grid-template-columns "repeat(14, minmax(0, 1fr))"
-         :grid-template-rows "repeat(14, minmax(0, 1fr))" :aspect-ratio "1"}]))
-
-(def ^:private paint-style (css {:touch-action "none"}))
+  (css :grid :gap-px :w-fit :h-full {:grid-template-columns "repeat(14, 7%)"}
+       [:narrow :w-full :h-auto :aspect-square
+        {:grid-template-columns "repeat(14, minmax(0, 1fr))"
+         :grid-template-rows "repeat(14, minmax(0, 1fr))"}]))
 
 (def ^:private cell-style
-  (css :shadow-md :text-shadow-sm [:narrow {:font-size "42px"}]))
+  (css :shadow-md [:narrow {:font-size "42px"}]))
 
 (defnc CardChart [{:keys [strategy on-paint highlighted]}]
   (let [stroke (hooks/use-ref nil)
         highlights (not-empty (set highlighted))]
-    (d/div {:class-name (str chart-style (when on-paint (str " " paint-style)))
+    (d/div {:class [chart-style (when on-paint (css :touch-none))]
             & (when on-paint (paint-events stroke on-paint))}
       ($ CardSquare {:class-name cell-style})
       (for [rank ranks]

@@ -10,10 +10,10 @@
 (def ^:private ring-cx (/ felt/table-width 2))
 (def ^:private ring-cy (/ felt/table-height 2))
 (def ^:private ring-a 348)
-(def ^:private ring-b 152)
+(def ^:private ring-b 170)
 (def ^:private ring-exp 1.15)
 (def ^:private ring-exp-y 0.4)
-(def ^:private bottom-y 289)
+(def ^:private bottom-y 310)
 (def ^:private bottom-cos -0.45)
 (def ^:private bet-k 0.62)
 (def ^:private tau (* 2 js/Math.PI))
@@ -66,18 +66,18 @@
 (defnc LandscapePokerTable [{:keys [seats board]}]
   (let [n (count seats)
         positions (map-indexed #(assoc %2 :point (seat-point %1 n)) seats)]
-    (d/div {:class-name (css :relative :w-full :p-7)}
-      (d/div {:class-name (css :relative :w-full {:container "poker-table / inline-size"} :flex :text-shadow-sm)}
+    (d/div {:class [(css :relative :w-full {:padding-inline "6.5%"})
+                    (when (> n 2) (css {:padding-block "11% 10%"}))]}
+      (d/div {:class-name (css :relative :w-full :flex {:container "poker-table / inline-size"})}
         ($ Felt)
         (for [{:keys [id point player]} positions]
           (d/div {:key id :style (->pct point)
-                  :class-name (css :absolute {:width "9%" :height "16%" :transform "translate(-50%,-50%)"}
-                                   [:focus-within {:z-index 1}])}
+                  :class-name (css :absolute :-translate-1of2 {:width "9%"} [:focus-within :z-1])}
             player))
         board
         (for [{:keys [id point bet]} positions :when bet]
           (d/div {:key id :style (->pct (bet-point point))
-                  :class-name (css :absolute {:transform "translate(-50%,-50%)"})}
+                  :class-name (css :absolute :-translate-1of2)}
             bet))))))
 
 (defnc PokerTable [{:keys [seats board]}]

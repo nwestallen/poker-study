@@ -7,46 +7,46 @@
             [app.components.cards :refer [card-text]]))
 
 (def ^:private step-style
-  (css :relative :inline-flex :my-1 :text-center {:margin-inline "0.5em" :vertical-align "middle"}
-       ["& + li::before" :absolute :border-gray-400
-        {:content "''" :left "-0.5em" :top "50%" :width "0.35rem" :height "0.35rem"
+  (css :relative :inline-flex :my-1 :text-center :align-middle {:margin-inline "0.5em"}
+       ["& + li::before" :absolute :border-gray-400 :top-1of2
+        {:content "''" :left "-0.5em" :width "0.35rem" :height "0.35rem"
          :border-width "1.5px 1.5px 0 0" :transform "translate(-80%, -50%) rotate(45deg)"}]))
 
 (def ^:private tile-style
-  (css :inline-flex :flex-col :justify-center :rounded :py-0.5 :text-white
-       {:width "2.625rem" :min-height "2.5rem" :line-height "0.875rem"
+  (css :inline-flex :flex-col :justify-center :rounded :py-0.5 :text-white :min-h-10
+       {:width "2.625rem" :line-height "0.875rem"
         :text-shadow "0 1px 1px rgb(0 0 0 / 25%)"}))
 
-(defn- jump [{:keys [at on-seek]} position style content]
+(defn- jump [{:keys [at on-seek]} position classes content]
   (d/button {:type "button" :on-click #(on-seek position)
              :aria-current (when (= at position) "step")
-             :class-name (str style " "
-                              (css :cursor-pointer :rounded
-                                   ["&[aria-current=step]" {:outline "2px solid var(--charcoal)" :outline-offset "-2px"}]
-                                   [:hover {:opacity 1 :filter "brightness(0.92)"}])
-                              (when (> position at) (str " " (css {:opacity 0.5}))))}
+             :class (conj classes
+                          (css :cursor-pointer :rounded [:hover :opacity-100 {:filter "brightness(0.92)"}])
+                          (when (= at position) (css :outline :outline-2 :outline-charcoal {:outline-offset "-2px"}))
+                          (when (> position at) (css :opacity-50)))}
     content))
 
 (defn- step [navigation position {:keys [seat action bet]}]
   (let [slot (case action :bet :raise :check :call :all-in :allin action)
         label (case action :bet "Bet" :check "Check" :to-act "To act" (actions/label slot))
         background (if (= action :to-act) (css :bg-charcoal) (actions/bg-class slot))
-        style (str tile-style " " background)
+        classes [tile-style background]
         content (<>
                  (d/span {:class-name (css :font-bold)} (name seat) " ")
-                 (d/span {:class-name (css :font-medium {:font-size "0.6875rem" :line-height "0.75rem"})}
+                 (d/span {:class-name (css :font-medium :leading-3 {:font-size "0.6875rem"})}
                    label
                    (when (#{:raise :allin} slot)
-                     (d/span {:class-name (css :block :font-normal
+                     (d/span {:class-name (css :block :font-normal :wrap-anywhere
                                                {:font-size "0.5625rem" :line-height "0.625rem"
-                                                :letter-spacing "-0.04em" :overflow-wrap "anywhere"})}
+                                                :letter-spacing "-0.04em"})}
                        (str " " bet) (d/wbr) "BB"))))]
-    (d/li {:key position :class-name step-style
-           :style (when (and navigation (= action :to-act) (< (:at navigation) (:last-step navigation)))
-                    {:visibility "hidden"})}
+    (d/li {:key position
+           :class [step-style
+                   (when (and navigation (= action :to-act) (< (:at navigation) (:last-step navigation)))
+                     (css :invisible))]}
       (if (and navigation (not= action :to-act))
-        (jump navigation position style content)
-        (d/span {:class-name style} content)))))
+        (jump navigation position classes content)
+        (d/span {:class classes} content)))))
 
 (defn- steps [history active-seat navigation start]
   (map-indexed #(step navigation (+ start %1 1) %2)
@@ -61,9 +61,9 @@
                      (map card-text cards))))]
     (d/div {:key (name street)
             :class-name (css :flex :items-center :gap-1 :px-2 :py-1 :border-b :border-gray-200 :text-xs)}
-      (d/div {:class-name (css :flex-none :font-bold :text-charcoal {:width "5rem"})}
+      (d/div {:class-name (css :flex-none :font-bold :text-charcoal :w-20)}
         (if navigation
-          (jump navigation at (css :text-left :py-1 :px-1 :-mx-1 [:hover :bg-gray-100]) heading)
+          (jump navigation at [(css :text-left :p-1 [:hover :bg-gray-100])] heading)
           heading))
       (d/ol {:aria-label (str label " actions") :role "list"
              :class-name (css :min-w-0 {:text-wrap "balance"})}

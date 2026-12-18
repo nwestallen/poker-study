@@ -5,6 +5,10 @@
 
 (def action-colors {:allin :fuchsia :raise :red :call :green :fold :blue})
 
+(def controls
+  (css :flex [:narrow :grid :gap-1
+              {:grid-template-columns "repeat(auto-fit, minmax(min(100%, 2.5rem), 1fr))"}]))
+
 (def bg-class
   {:allin (css :bg-fuchsia)
    :raise (css :bg-red)

@@ -19,28 +19,21 @@
                                (when (<= 0 n 100) (on-change n)))))})))
 
 (defnc ActionInputs [{:keys [mix on-change]}]
-  (d/div {:class-name (css :flex :w-full :text-xs
-                           [:narrow :grid :gap-1
-                            {:grid-template-columns "repeat(auto-fit, minmax(min(100%, 2.5rem), 1fr))"}])}
+  (d/div {:class [action-spec/controls (css :w-full :text-xs)]}
     (for [action actions]
       (d/label {:key (name action)
-                :class-name (str (css :flex-1 :p-1 :rounded-md :text-white :text-center
-                                      [:narrow :min-w-0 :px-0 :font-semibold {:font-size "0.8rem"}])
-                                 " " (action-spec/bg-class action))}
+                :class [(css :flex-1 :p-1 :rounded-md :text-white :text-center
+                             [:narrow :min-w-0 :px-0 :font-semibold {:font-size "0.8rem"}])
+                        (action-spec/bg-class action)]}
         (d/span {:class-name (css :block)} (action-spec/label action))
         ($ PercentInput {:value (get mix action 0) :on-change #(on-change (assoc mix action %))})))))
 
 (def ^:private thumb-style
-  (css :absolute :w-full :h-0
-       {:top "50%" :appearance "none" :pointer-events "none"}
-       ["&::-webkit-slider-thumb" :box-content :border-0
-        {:appearance "none" :background-color "lightgrey"
-         :width "14px" :height "20px" :border-radius "3px"
-         :cursor "pointer" :pointer-events "auto"}]
-       ["&::-moz-range-thumb" :box-content :border-0
-        {:background-color "lightgrey"
-         :width "14px" :height "20px" :border-radius "3px"
-         :cursor "pointer" :pointer-events "auto"}]))
+  (css :absolute :w-full :h-0 :pointer-events-none :top-1of2 :appearance-none
+       ["&::-webkit-slider-thumb" :box-content :border-0 :cursor-pointer :pointer-events-auto :appearance-none
+        {:background-color "lightgrey" :width "14px" :height "20px" :border-radius "3px"}]
+       ["&::-moz-range-thumb" :box-content :border-0 :cursor-pointer :pointer-events-auto
+        {:background-color "lightgrey" :width "14px" :height "20px" :border-radius "3px"}]))
 
 (defnc MixSlider [{:keys [mix on-change]}]
   (let [bounds (mix-boundaries mix)]

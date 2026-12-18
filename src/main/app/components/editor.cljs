@@ -13,9 +13,12 @@
             [app.utils.strategy :refer [encode-strategy]]))
 
 (defn- use-table [spot]
-  (let [{:keys [actions board table-size stack-size stack-overrides collected-pot ante big-blind-ante? at]} spot
+  (let [{:keys [actions board hole-cards table-size stack-size stack-overrides collected-pot ante big-blind-ante? at]} spot
         settings (into [actions board table-size stack-size collected-pot ante big-blind-ante?]
-                       (map stack-overrides scenario/positions))
+                       (mapcat (fn [seat]
+                                 (let [{:keys [cards face-down?]} (get hole-cards seat)]
+                                   [(get stack-overrides seat) cards face-down?]))
+                               scenario/positions))
         hand (hooks/use-memo settings (postflop/timeline spot))]
     (hooks/use-memo [hand at] (postflop/table-state hand at))))
 
@@ -29,7 +32,7 @@
      (when message
        (let [timer (js/setTimeout #(set-message! nil) 1800)]
          #(js/clearTimeout timer))))
-    (d/button {:type "button" :class-name (str form/button " " (css :flex-none))
+    (d/button {:type "button" :class [form/button (css :flex-none)]
                :on-click copy :aria-live "polite" :title "Copy test URL"}
       (or message "Test URL"))))
 
@@ -63,11 +66,11 @@
     ($ StudyLayout
       (d/div {:class-name (css :flex :flex-col :min-w-0 :gap-4)}
         (d/header {:class-name (css :flex :items-center :gap-3 :w-full
-                                    ["@media (aspect-ratio < 1)" :mx-auto {:max-width "28rem"}])}
+                                    [:portrait :mx-auto :max-w-md])}
           (d/input {:type "text" :aria-label "Scenario title" :placeholder "Scenario title..."
                     :value (:title spot) :on-change #(update-spot! {:title (.. % -target -value)})
                     :class-name (css :min-w-0 :w-full :p-2 :text-2xl :font-bold :border :border-gray-300
-                                     :rounded-md :text-shadow-md [:focus :border-blue :outline-none])})
+                                     :rounded-md [:focus :border-blue :outline-none])})
           ($ CopyTestURL {:on-copy copy-test-url!}))
         ($ HandReplayer {:spot (dissoc spot :title :strategy) :table table :on-change update-spot!}))
       ($ StrategyEditor {:class-name strategy-layout :strategy (:strategy spot)
