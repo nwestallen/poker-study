@@ -1,30 +1,19 @@
 (ns app.utils.strategy
-  (:require [clojure.string :as str]
+  (:require [app.utils.hand :as hand :refer [rank-value]]
+            [clojure.string :as str]
             [flatland.ordered.map :refer [ordered-map]]))
 
 ;; Canonical action slots, in drawing/encoding order (leftmost segment first).
 ;; Append-only: the URL encoding is positional in this order.
 (def actions [:allin :raise :call :fold])
 
-(def all-fold
-#ordered/map ([:AA {:fold 100}] [:AKs {:fold 100}] [:AQs {:fold 100}] [:AJs {:fold 100}] [:ATs {:fold 100}] [:A9s {:fold 100}] [:A8s {:fold 100}] [:A7s {:fold 100}] [:A6s {:fold 100}] [:A5s {:fold 100}] [:A4s {:fold 100}] [:A3s {:fold 100}] [:A2s {:fold 100}] [:AKo {:fold 100}] [:KK {:fold 100}] [:KQs {:fold 100}] [:KJs {:fold 100}] [:KTs {:fold 100}] [:K9s {:fold 100}] [:K8s {:fold 100}] [:K7s {:fold 100}] [:K6s {:fold 100}] [:K5s {:fold 100}] [:K4s {:fold 100}] [:K3s {:fold 100}] [:K2s {:fold 100}] [:AQo {:fold 100}] [:KQo {:fold 100}] [:QQ {:fold 100}] [:QJs {:fold 100}] [:QTs {:fold 100}] [:Q9s {:fold 100}] [:Q8s {:fold 100}] [:Q7s {:fold 100}] [:Q6s {:fold 100}] [:Q5s {:fold 100}] [:Q4s {:fold 100}] [:Q3s {:fold 100}] [:Q2s {:fold 100}] [:AJo {:fold 100}] [:KJo {:fold 100}] [:QJo {:fold 100}] [:JJ {:fold 100}] [:JTs {:fold 100}] [:J9s {:fold 100}] [:J8s {:fold 100}] [:J7s {:fold 100}] [:J6s {:fold 100}] [:J5s {:fold 100}] [:J4s {:fold 100}] [:J3s {:fold 100}] [:J2s {:fold 100}] [:ATo {:fold 100}] [:KTo {:fold 100}] [:QTo {:fold 100}] [:JTo {:fold 100}] [:TT {:fold 100}] [:T9s {:fold 100}] [:T8s {:fold 100}] [:T7s {:fold 100}] [:T6s {:fold 100}] [:T5s {:fold 100}] [:T4s {:fold 100}] [:T3s {:fold 100}] [:T2s {:fold 100}] [:A9o {:fold 100}] [:K9o {:fold 100}] [:Q9o {:fold 100}] [:J9o {:fold 100}] [:T9o {:fold 100}] [:99 {:fold 100}] [:98s {:fold 100}] [:97s {:fold 100}] [:96s {:fold 100}] [:95s {:fold 100}] [:94s {:fold 100}] [:93s {:fold 100}] [:92s {:fold 100}] [:A8o {:fold 100}] [:K8o {:fold 100}] [:Q8o {:fold 100}] [:J8o {:fold 100}] [:T8o {:fold 100}] [:98o {:fold 100}] [:88 {:fold 100}] [:87s {:fold 100}] [:86s {:fold 100}] [:85s {:fold 100}] [:84s {:fold 100}] [:83s {:fold 100}] [:82s {:fold 100}] [:A7o {:fold 100}] [:K7o {:fold 100}] [:Q7o {:fold 100}] [:J7o {:fold 100}] [:T7o {:fold 100}] [:97o {:fold 100}] [:87o {:fold 100}] [:77 {:fold 100}] [:76s {:fold 100}] [:75s {:fold 100}] [:74s {:fold 100}] [:73s {:fold 100}] [:72s {:fold 100}] [:A6o {:fold 100}] [:K6o {:fold 100}] [:Q6o {:fold 100}] [:J6o {:fold 100}] [:T6o {:fold 100}] [:96o {:fold 100}] [:86o {:fold 100}] [:76o {:fold 100}] [:66 {:fold 100}] [:65s {:fold 100}] [:64s {:fold 100}] [:63s {:fold 100}] [:62s {:fold 100}] [:A5o {:fold 100}] [:K5o {:fold 100}] [:Q5o {:fold 100}] [:J5o {:fold 100}] [:T5o {:fold 100}] [:95o {:fold 100}] [:85o {:fold 100}] [:75o {:fold 100}] [:65o {:fold 100}] [:55 {:fold 100}] [:54s {:fold 100}] [:53s {:fold 100}] [:52s {:fold 100}] [:A4o {:fold 100}] [:K4o {:fold 100}] [:Q4o {:fold 100}] [:J4o {:fold 100}] [:T4o {:fold 100}] [:94o {:fold 100}] [:84o {:fold 100}] [:74o {:fold 100}] [:64o {:fold 100}] [:54o {:fold 100}] [:44 {:fold 100}] [:43s {:fold 100}] [:42s {:fold 100}] [:A3o {:fold 100}] [:K3o {:fold 100}] [:Q3o {:fold 100}] [:J3o {:fold 100}] [:T3o {:fold 100}] [:93o {:fold 100}] [:83o {:fold 100}] [:73o {:fold 100}] [:63o {:fold 100}] [:53o {:fold 100}] [:43o {:fold 100}] [:33 {:fold 100}] [:32s {:fold 100}] [:A2o {:fold 100}] [:K2o {:fold 100}] [:Q2o {:fold 100}] [:J2o {:fold 100}] [:T2o {:fold 100}] [:92o {:fold 100}] [:82o {:fold 100}] [:72o {:fold 100}] [:62o {:fold 100}] [:52o {:fold 100}] [:42o {:fold 100}] [:32o {:fold 100}] [:22 {:fold 100}])
-  )
+(def ranks hand/ranks)
 
-(defn keyed-strat [strat]
-  (apply merge (map #(ordered-map (keyword (:hand %)) (:act %)) strat)))
+(defn- grid [mix]
+  (ordered-map (map #(vector % mix) hand/hand-classes)))
 
-(def blank-strat (ordered-map (map #(vector (key %) {}) all-fold)))
-
-(def ranks '("2" "3" "4" "5" "6" "7" "8" "9" "T" "J" "Q" "K" "A"))
-
-(defn rank-value [card]
-  (case card
-        "A" 14
-        "K" 13
-        "Q" 12
-        "J" 11
-         "T" 10
-        (js/parseInt card)))
+(def all-fold (grid {:fold 100}))
+(def blank-strat (grid {}))
 
 (defn hand-type [hand]
   (if (= (first hand) (second hand))
@@ -50,20 +39,13 @@
 (defn hand-ranges [hands]
   (mapcat hand-range hands))
 
-(defn strategy [base updates]
-  (apply assoc base updates))
+(defn strat-pipe [base]
+  (fn [groups]
+    (into base (for [[mix hands] groups
+                     label (hand-ranges hands)]
+                 [(keyword label) mix]))))
 
-(defn act-range [k v]
-  (mapcat #(vector (keyword %) k) (hand-ranges v)))
-
-(defn act-ranges [actionmap]
-  (mapcat (fn [[k v]] (act-range k v)) actionmap))
-
-(def strat-ranges
-  (comp (partial strategy all-fold) act-ranges))
-
-(defn strat-pipe [range]
-  (comp (partial strategy range) act-ranges))
+(def strat-ranges (strat-pipe all-fold))
 
 (def six-strat
 
@@ -91,29 +73,27 @@
    :v-BTN-Open {}
    })
 
-(defn combos [hand]
-  (if (= (first hand) (last hand))
-    6
-    (if (= (last hand) "s")
-      4
-      12)
-    ))
+(defn combos [holding]
+  (count (hand/hole-cards (if (string? holding) (keyword holding) holding))))
 
 (defn combo-count [strat]
-  (map (fn [[k v]] (vector k (update-vals v #(/ (* % (combos (name k))) 100)))) strat))
+  (for [[holding mix] strat
+        :let [n (combos holding)]]
+    [holding (update-vals mix #(/ (* % n) 100))]))
 
-(defn standardize [strat]
-  (map (fn [[k v]] (vector k (merge-with + (zipmap actions (repeat 0)) v))) strat)
-  )
+(def ^:private zero-mix (zipmap actions (repeat 0)))
 
-(def combodize
-  (comp ordered-map standardize combo-count))
+(defn combodize [strat]
+  (ordered-map (for [[holding mix] (combo-count strat)]
+                 [holding (merge zero-mix mix)])))
 
 (def HJvCO (strat-ranges (get-in six-strat [:RFI :HJ :vCO-BTN-3BET])))
 
+(defn sum-mixes [mixes]
+  (reduce (partial merge-with +) {} mixes))
+
 (defn action-summary [strat]
-  (apply merge-with + (vals (combodize strat)))
-  )
+  (merge zero-mix (sum-mixes (map second (combo-count strat)))))
 
 (defn diff-strats [strat1 strat2]
   (merge-with (partial merge-with -) (combodize strat1) (combodize strat2))
@@ -132,66 +112,53 @@
     (when (pos? base)
       (.toFixed (* 100 (/ (- base (reduce + (vals (diff-summary strat1 strat2)))) base)) 1))))
 
-(defn get-hand [string]
-  (let [first-two (take 2 string)]
-    (if (= (first first-two) (second first-two))
-      (apply str first-two)
-      (apply str (take 3 string))
-      )
-    )
-  )
-
-(defn get-amount [string]
-  (if (<= (count string) 3)
-    100
-    (let [d (str/index-of string ":")]
-      (* 100 (js/parseFloat (apply str (drop (+ d 1) string)))))
-    )
-  )
-
-(defn parse-hand [string]
-  (if (str/blank? string) {}
-      {(keyword (get-hand string)) (get-amount string)}
-      ))
-
-(defn abstract-hand [hand]
-  (if (= (first hand) (nth hand 2)) (str (first hand) (nth hand 2))
-      (if (= (second hand) (last hand)) (str (first hand) (nth hand 2) "s")
-          (str (first hand) (nth hand 2) "o")))
-    )
-
-(defn get-suited-hand [string]
-  (apply str (take 4 string)))
-
-(defn get-suited-amount [string]
-  (let [d (str/index-of string " ")]
-    (* 100 (js/parseFloat (apply str (drop (+ d 1) string))))))
-
 (defn round-two [n]
   (/ (Math/round (* n 100.0)) 100.0))
 
-(defn parse-suited-hand [string]
-  (if (str/blank? string) {}
-  (let [hand (abstract-hand (get-suited-hand string))]
-  {(keyword hand) (/ (get-suited-amount string) (combos hand))})))
+(defn- parse-holding [label suited?]
+  (if suited?
+    (when (= 4 (count label))
+      (hand/ordered-pair [(subs label 0 2) (subs label 2)]))
+    (let [k (keyword label)]
+      (when (contains? blank-strat k) k))))
 
-(defn parse-hands [string action-key suited?]
-  (let [parse (if suited? parse-suited-hand parse-hand)
-        weights (map parse (str/split (str/trim string) #"\s*,\s*"))]
-    (update-vals (apply merge-with + weights) (fn [weight] {action-key (round-two weight)}))))
+(defn parse-range [text suited?]
+  (reduce (fn [weights token]
+            (let [[label amount] (str/split token (if suited? #"\s+" #":") 2)
+                  holding (parse-holding label suited?)
+                  pct (if amount (* 100 (js/parseFloat amount)) 100)]
+              (if (and holding (js/Number.isFinite pct))
+                (update weights holding (fnil + 0) pct)
+                weights)))
+          {} (str/split (str/trim (or text "")) #"\s*,\s*")))
 
-(defn consolidate-ranges [& ranges]
-  (mapcat identity (into () (apply merge-with merge ranges))))
+(defn parse-strategy [{:keys [suited?] :as ranges}]
+  (reduce (fn [strat action]
+            (reduce-kv (fn [strat holding pct]
+                         (assoc-in strat [holding action] pct))
+                       strat (parse-range (get ranges action) suited?)))
+          {} actions))
 
-(defn convert-ranges [{:keys [suited?] :as ranges}]
-  (strategy blank-strat
-            (apply consolidate-ranges
-                   (map #(parse-hands (get ranges % "") % suited?) actions))))
+(defn to-grid [strat]
+  (into blank-strat
+        (for [[k entries] (group-by (comp hand/hand-class first) (combo-count strat))
+              :let [mix (sum-mixes (map second entries))
+                    n (combos k)]]
+          [k (update-vals mix #(round-two (/ (* 100 %) n)))])))
+
+(def convert-ranges (comp to-grid parse-strategy))
+
+(defn mix-height [mix]
+  (reduce + 0 (vals mix)))
+
+(defn normalize-act [mix]
+  (let [total (mix-height mix)]
+    (if (pos? total)
+      (update-vals mix #(/ (* 100 %) total))
+      mix)))
 
 (defn percent-summary [strat]
-  (let [freqs (action-summary strat)
-        total (reduce + 0 (vals freqs))]
-    (if (pos? total) (update-vals freqs #(* 100 (/ % total))) freqs)))
+  (normalize-act (action-summary strat)))
 
 (defn mult-round [m n]
   (Math/round (/ (Math/round (* 100 (* (Math/round (/ n m)) m))) 100))
@@ -274,10 +241,6 @@
  (flatten r)
  (str/join ", " r)))
 
-(defn normalize-act [act]
-  (update-vals act #(* 100 (/ % (apply + (vals act)))))
-  )
-
 (defn abbrv-strat
   ([strat] (abbrv-strat strat (comp str/capitalize name)))
   ([strat label-fn]
@@ -291,9 +254,6 @@
                         (when-not (str/blank? label)
                           {:actions k :text (str label ": " v)}))))
            r))))
-
-(defn mix-height [mix]
-  (reduce + 0 (vals mix)))
 
 (defn brush-mix [{:keys [mix height]}]
   (update-vals mix #(round-two (* % (/ height 100)))))

@@ -5,6 +5,7 @@
             ["react-router-dom" :as router]
             [shadow.css :refer [css]]
             [app.components.handreplayer :refer [HandReplayer]]
+            [app.components.rangebreakdown :refer [RangeBreakdown]]
             [app.components.strategyeditor :refer [StrategyEditor]]
             [app.components.studylayout :refer [StudyLayout strategy-layout]]
             [app.styles.forms :as form]
@@ -74,6 +75,8 @@
                     :class-name (css :min-w-0 :w-full :p-2 :text-2xl :font-bold :border :border-gray-300
                                      :rounded-md [:focus :border-blue :outline-none])})
           ($ CopyTestURL {:on-copy copy-test-url!}))
-        ($ HandReplayer {:spot (dissoc spot :title :strategy) :table table :on-change update-spot!}))
+        ($ HandReplayer {:spot (dissoc spot :title :strategy) :table table :on-change update-spot!})
+        ($ RangeBreakdown {:key (pr-str [encoded (:cards table)])
+                           :strategy (:strategy spot) :board (:cards table)}))
       ($ StrategyEditor {:class-name strategy-layout :strategy (:strategy spot)
                          :on-change #(update-spot! {:strategy %})}))))

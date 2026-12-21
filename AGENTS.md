@@ -104,10 +104,15 @@ Reserve `:style` for runtime values such as seat coordinates.
 
 ### Strategies and sharing
 
-`app.utils.strategy` represents a strategy as a Flatland `ordered-map` from
-hand keywords to percentage mixes, such as `{:A5s {:raise 50 :fold 50}}`.
-The grid follows the 169 hand classes in `all-fold` and `blank-strat`.
-An explicit fold counts toward the range. An empty mix means unassigned.
+Ranges and strategies use the same keys. A key represents a hand class
+(`:A5s`) or an exact pair (`["Ah" "5h"]`). A range maps each key to its
+inclusion percentage. A strategy splits that amount among actions, so
+`{:raise 30 :call 20}` represents a 50% holding. Explicit folds count
+toward the range. An empty mix means unassigned.
+
+The editor uses Flatland ordered maps for `all-fold` and `blank-strat`.
+`app.utils.hand` derives the 169 grid cells and their suit combinations
+from the same deck. `ordered-pair` puts either card order in canonical form.
 
 - Keep `actions` **append-only**. `[:allin :raise :call :fold]` fixes both
   left-to-right drawing order and the positional fields in shared links.
@@ -119,14 +124,46 @@ An explicit fold counts toward the range. An empty mix means unassigned.
   `77+`, `A5s+`, `ATo+` and `QJs-QTs`. `combos` counts 6 combinations for pairs,
   4 for suited hands and 12 for offsuit hands. `six-strat` holds six-max
   opening and three-bet response ranges by position.
-- `convert-ranges` imports GTO Wizard or Upswing ranges via `parse-hands`.
-  `:suited?` selects suit-specific input via `parse-suited-hand` or abstract
-  hands such as `AKs`. Sum combinations before rounding to URL precision.
+- `strategy/parse-range` reads one solver range. `parse-strategy` combines
+  those ranges by action and preserves exact pairs for `:suited?` input.
+  `convert-ranges` also applies `to-grid` for the editor and existing URL
+  format. Only this step averages suits and rounds to URL precision.
 - `simplify-strat` reduces mixes to at most two actions and rounds frequencies
   to sixths for pairs, quarters for suited hands and the closer interval for
   offsuit hands. `abbrv-strat` produces the range summary. `combodize`,
   `action-summary`, `diff-summary` and `strat-accuracy` use combination counts
   to summarize and score the guess against the answer.
+
+### Range analysis
+
+`app.utils.range` accepts a range, a strategy or a list of hands.
+`from-hands` expands shorthand at full weight. `from-action` extracts one
+action's range using its original percentages. Use the raise range when
+studying opens from `six-strat`, since `strat-ranges` fills other hands with folds.
+
+- `analyze` expands classes, removes blocked combinations and classifies
+  each remaining pair once. A 50% combination has `:weight` 0.5.
+  Strategy rows also carry the original `:mix`.
+- `hand/classify` gives each row one `:made-hand` and one `:draw-category`.
+  Pair position counts higher board ranks. Ace-high and king-high categories
+  refer to unpaired hole cards.
+- `summary` groups draws into combo draw, nut flush draw, flush draw,
+  open-ended (including double gutshots), gutshot, two-card backdoor flush
+  draw, one-card backdoor flush draw or no draw. A combo draw needs both
+  a direct straight draw and a direct flush draw. The nut draw holds the
+  highest card of its suit missing from the board.
+- `(breakdown :draws rows)` counts the underlying tags independently.
+  Double gutshots keep their own tag. Nut flush draws retain the general
+  flush draw tag, and straight draws retain any backdoor flush draw.
+- `summary` and `breakdown` report each group's share of the supplied rows
+  as `:pct`. For strategies, `:mix` sums action weights within the group
+  before normalizing to 100%.
+- Editor's `RangeBreakdown` runs `analyze` and `summary` on click using the
+  painted strategy and the board at the current replay step. Changing either
+  clears both tables. The legend filters the classified rows with `action-rows`
+  using each combo's original percentage for the selected action. Each bar
+  shows the category's share of the filtered range on a 0–100% scale. Action
+  colors divide only the filled portion.
 
 ### Charts and brushes
 
