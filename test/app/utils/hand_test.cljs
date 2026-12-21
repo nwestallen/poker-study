@@ -6,15 +6,15 @@
   (let [flop ["Kh" "8s" "4c"]]
     (doseq [[cards expected] {["As" "Ad"] :overpair
                               ["Kd" "Jh"] :top-pair
-                              ["Th" "Ts"] :second-pair
-                              ["Ad" "4s"] :third-pair
-                              ["2s" "2c"] :underpair
-                              ["8c" "8d"] :set
+                              ["Th" "Ts"] :weak-pair
+                              ["Ad" "8h"] :weak-pair
+                              ["2s" "2c"] :weak-pair
+                              ["8c" "8d"] :three-of-a-kind
                               ["As" "Qs"] :ace-high}]
       (is (= expected (:made-hand (hand/classify cards flop))) (pr-str cards))))
   (let [flop ["Ks" "Kd" "4c"]]
-    (is (= :trips (:made-hand (hand/classify ["Kh" "Qc"] flop))))
-    (is (= :board-pair (:made-hand (hand/classify ["Ah" "Qc"] flop))))
+    (is (= :three-of-a-kind (:made-hand (hand/classify ["Kh" "Qc"] flop))))
+    (is (= :weak-pair (:made-hand (hand/classify ["Ah" "Qc"] flop))))
     (is (= :full-house (:made-hand (hand/classify ["4h" "4d"] flop))))))
 
 (deftest straight-draws
@@ -38,6 +38,16 @@
     (is (= #{:flush-draw :nut-flush-draw} (:draws (hand/classify cards (conj flop "4h")))))
     (is (empty? (:draws (hand/classify cards (conj flop "4c")))))
     (is (= :no-draw (:draw-category (hand/classify cards (conj flop "4h" "3c")))))))
+
+(deftest monotone-flop-draws
+  (let [flop ["7h" "8h" "9h"]]
+    (testing "A board-only backdoor flush does not use a hole card"
+      (is (empty? (:draws (hand/classify ["As" "Kd"] flop)))))
+    (testing "A made flush takes precedence over a straight draw"
+      (is (= {:made-hand :flush :draw-category :no-draw :draws #{}}
+             (hand/classify ["Ah" "Th"] flop))))
+    (testing "One heart can still give a combo draw"
+      (is (= :combo-draw (:draw-category (hand/classify ["Ah" "Td"] flop)))))))
 
 (deftest nut-flush-draws
   (testing "Only higher cards in the same suit on the board move the nut draw down"

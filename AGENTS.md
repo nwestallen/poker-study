@@ -145,8 +145,10 @@ studying opens from `six-strat`, since `strat-ranges` fills other hands with fol
   each remaining pair once. A 50% combination has `:weight` 0.5.
   Strategy rows also carry the original `:mix`.
 - `hand/classify` gives each row one `:made-hand` and one `:draw-category`.
-  Pair position counts higher board ranks. Ace-high and king-high categories
-  refer to unpaired hole cards.
+  Three of a kind always uses `:three-of-a-kind`. For one pair, a pocket pair
+  above the board is `:overpair`, a hole card matching the highest board rank
+  gives `:top-pair`, and all other pairs, including board-only pairs, are
+  `:weak-pair`. Ace-high and king-high refer to unpaired hole cards.
 - `summary` groups draws into combo draw, nut flush draw, flush draw,
   open-ended (including double gutshots), gutshot, two-card backdoor flush
   draw, one-card backdoor flush draw or no draw. A combo draw needs both

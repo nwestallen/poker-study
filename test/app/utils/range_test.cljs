@@ -21,12 +21,34 @@
         {:keys [combos made-hands draws]} (ranges/summary rows)]
     (is (= 303 (count rows)))
     (is (= 289.5 combos))
-    (is (= {:set 9 :two-pair 13 :top-pair 70.5 :second-pair 51
-            :third-pair 42 :underpair 24 :no-made-hand 80}
+    (is (= {:three-of-a-kind 9 :two-pair 13 :top-pair 70.5 :weak-pair 117 :no-made-hand 80}
            (update-vals made-hands :combos)))
     (is (= {:gutshot 48 :backdoor-flush-draw-2 71 :no-draw 170.5}
            (update-vals draws :combos)))
     (is (= 3 (get-in (ranges/breakdown :hand rows) [:22 :combos])))))
+
+(deftest two-tone-flop-range-summary
+  (let [hands ["44+" "A2s+" "K6s+" "Q8s+" "J8s+" "T8s+" "98s" "87s"
+               "76s" "65s" "54s" "A9o+" "KTo+" "QTo+" "JTo"]
+        rows (ranges/analyze hands ["9h" "8h" "2c"])
+        {:keys [combos made-hands draws]} (ranges/summary rows)]
+    (is (= 308 combos))
+    (is (= {:three-of-a-kind 6 :two-pair 3 :overpair 30 :top-pair 24 :weak-pair 45
+            :ace-high 84 :king-high 56 :no-made-hand 60}
+           (update-vals made-hands :combos)))
+    (is (= {:combo-draw 5 :nut-flush-draw 10 :flush-draw 6 :open-ended 18 :gutshot 33
+            :backdoor-flush-draw-2 27 :backdoor-flush-draw-1 72 :no-draw 137}
+           (update-vals draws :combos)))
+    (is (= {:flush-draw 21 :nut-flush-draw 10 :open-ended 20 :gutshot 36
+            :backdoor-flush-draw-2 32 :backdoor-flush-draw-1 90}
+           (update-vals (ranges/breakdown :draws rows) :combos)))))
+
+(deftest pocket-pairs-on-a-paired-flop
+  (let [rows (ranges/analyze [:KK :88 :QQ :A8s] ["Kh" "8c" "8s"])]
+    (is (= {:KK :full-house :88 :quads :QQ :two-pair :A8s :three-of-a-kind}
+           (into {} (map (juxt :hand :made-hand)) rows)))
+    (is (= {:full-house 3 :quads 1 :two-pair 6 :three-of-a-kind 2}
+           (update-vals (:made-hands (ranges/summary rows)) :combos)))))
 
 (deftest draw-categories-partition-the-range
   (let [hands [["Jh" "Th"] ["Ah" "5h"] ["Kh" "5h"] ["Jc" "Tc"]
@@ -70,7 +92,7 @@
         rows (ranges/analyze strat ["Ah" "Kd" "7c"])
         {:keys [mix made-hands]} (ranges/summary rows)]
     (is (= {:raise 30 :call 30 :fold 40} mix))
-    (is (= {:set {:combos 3 :pct 60 :mix {:raise 50 :call 50}}
+    (is (= {:three-of-a-kind {:combos 3 :pct 60 :mix {:raise 50 :call 50}}
             :two-pair {:combos 2 :pct 40 :mix {:fold 100}}}
            made-hands))
     (is (= {:AA 50} (ranges/from-action strat :raise)))))

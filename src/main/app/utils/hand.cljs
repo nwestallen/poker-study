@@ -70,16 +70,11 @@
                        (str "a Straight Flush, " (rank-names straight-high) " High")))))
 
 (defn- pair-type [hole-ranks board-ranks]
-  (let [pocket? (= 1 (count hole-ranks))
-        pair (if pocket? (first hole-ranks) (some board-ranks hole-ranks))]
-    (if-not pair
-      :board-pair
-      (let [rank (rank-value pair)
-            above (count (filter #(> (rank-value %) rank) board-ranks))]
-        (cond
-          (= above (count board-ranks)) :underpair
-          (and pocket? (zero? above)) :overpair
-          :else (nth [:top-pair :second-pair :third-pair :fourth-pair :fifth-pair] above))))))
+  (let [top (apply max-key rank-value board-ranks)]
+    (cond
+      (hole-ranks top) :top-pair
+      (and (= 1 (count hole-ranks)) (> (rank-value (first hole-ranks)) (rank-value top))) :overpair
+      :else :weak-pair)))
 
 (defn- made-hand [hand hole-ranks board-ranks]
   (case hand
@@ -88,7 +83,7 @@
     :FullHouse :full-house
     :Flush :flush
     :Straight :straight
-    :ThreeOfAKind (if (= 1 (count hole-ranks)) :set :trips)
+    :ThreeOfAKind :three-of-a-kind
     :TwoPairs :two-pair
     :OnePair (pair-type hole-ranks board-ranks)
     :HighCard (cond
