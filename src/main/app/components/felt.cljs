@@ -39,13 +39,19 @@
                                   {:padding "0.09em 0.25em" :border-radius "0.3em" :line-height "1.3"})}
           (str amount "BB"))))))
 
-(defnc BoardAndPot [{:keys [cards collected-pot]}]
+(defnc TableCenter [{:keys [children]}]
   (d/div {:class-name (css :absolute :left-1of2 :top-1of2 :-translate-1of2 :flex :flex-col :items-center
                            {:width "35%" :gap "clamp(0.5rem, 2.4cqw, 0.7rem)"})}
-    (when (seq cards)
-      (d/div {:role "group" :aria-label "Board"
-              :class-name (css :flex :justify-center :w-full)}
-        (for [card cards]
-          (d/div {:key card :class-name (css :w-1of5 {:padding "0.35cqw"})}
-            (card-img card)))))
+    children))
+
+(defnc Board [{:keys [cards]}]
+  (d/div {:role "group" :aria-label "Board"
+          :class-name (css :flex :justify-center :w-full)}
+    (for [card cards]
+      (d/div {:key card :class-name (css :w-1of5 {:padding "0.35cqw"})}
+        (card-img card)))))
+
+(defnc BoardAndPot [{:keys [cards collected-pot]}]
+  ($ TableCenter
+    (when (seq cards) ($ Board {:cards cards}))
     ($ Bet {:amount collected-pot :pot true})))

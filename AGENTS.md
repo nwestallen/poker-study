@@ -34,7 +34,7 @@ their recall against the saved answer. The app uses ClojureScript and
   evaluate ClojureScript. Connect with `cider-connect-cljs` on localhost at the
   reported port (normally 9000). FlowStorm instruments the `app` prefix via
   `deps.edn`. Plain `npm run watch` skips the CSS watcher and `repl/start`.
-- Keep `Editor` and `RangeTest` registered with Helix Fast Refresh. React Router
+- Keep `Editor`, `RangeTest` and `Equity` registered with Helix Fast Refresh. React Router
   retains the route components created at startup. The replayer and hand form
   also use Fast Refresh to preserve drafts.
 - The CSS watcher scans `src/main` and reloads shared breakpoints. Changes to
@@ -68,8 +68,8 @@ the theme, breakpoints, sprites and shared styles in `styles/`. Tests mirror
 the utility namespaces under `test/app/utils/`. The development and build
 scripts in `src/dev/` use JVM Clojure.
 
-`app.core` defines two routes. Both use `StudyLayout` and own their title and
-URL handling. Child components take data and callbacks independently of routing.
+`app.core` defines three routes that use `StudyLayout`. Child components take
+data and callbacks independently of routing.
 
 - `/editor` mounts `Editor` with `HandReplayer` and `StrategyEditor`. Editor
   reads the scenario and answer from incoming links. It replaces the query
@@ -77,6 +77,8 @@ URL handling. Child components take data and callbacks independently of routing.
   its own URL updates. The brush and unsubmitted drafts stay in React state.
 - `/` mounts `RangeTest` with a read-only `Scenario` and an interactive
   `StrategyTest`. The URL supplies the answer. The guess stays local.
+- `/equity` mounts `Equity` with the shared poker table and a card or range
+  picker. The board, players and results stay in React state.
 
 ### Styling
 
@@ -166,6 +168,37 @@ studying opens from `six-strat`, since `strat-ranges` fills other hands with fol
   using each combo's original percentage for the selected action. Each bar
   shows the category's share of the filtered range on a 0–100% scale. Action
   colors divide only the filled portion.
+
+### Hand ranking and equity
+
+- `app.utils.hand-rank` builds on the five-card tables in
+  `poker-hand-evaluator`. Each added rank extends a prime product and keeps the
+  lowest score. Suited rank masks handle flushes and straight flushes. The
+  five-, six- and seven-card lookups are built on demand. Only `hand/best-hand`
+  needs to recover the selected five cards for display.
+- `app.utils.equity/exact` and `estimate` take players in seat order, a board
+  (`[]` preflop) and optional `:dead-cards` in an options map. A player can be
+  a hole-card pair, a hand class, any input to `range/combos` or `:random`.
+  Each entry in the returned `:players` vector has `:win-pct`, `:tie-pct` and
+  `:equity-pct`. Equity divides each shared pot among its winners. All players
+  compete for one pot.
+- Exact equity weights compatible deals by the product of their hand weights
+  and counts unordered board completions in `:trials`. For two postflop ranges,
+  `equity.heads-up` sorts the hands on each completed board and subtracts
+  blocked cards from the running weight of stronger hands.
+- Use `estimate` for broad preflop or multiway ranges. It defaults to 20,000
+  accepted deals. Set `:samples` for a different count and `:random` for a
+  zero-argument generator returning values in [0, 1). Colliding range draws
+  discard the whole deal. After 10,000 consecutive rejections it throws.
+  Random opponents and missing board cards come from the remaining deck.
+- `equity/calculation` returns a function that advances the current calculation
+  until it returns a result. Fixed preflop hands use exact enumeration in
+  batches grouped by the first three cards of each unordered board. Small
+  postflop calculations use `exact`. Other spots use Monte Carlo sampling.
+  The Equity page yields between batches and cancels pending work on edits.
+- `equity.input` reads blank seats as random and a blank board as preflop.
+  Ranges accept shorthand and exact pairs with optional fractional weights.
+  A lone exact pair with an explicit weight stays a range when painted.
 
 ### Charts and brushes
 
@@ -271,7 +304,7 @@ new submissions select the end. Seeking preserves the full hand in the URL.
   and returns visible pairs or `[nil nil]` for hidden or unassigned hands.
   Rewinding restores earlier visibility. From the flop, `MadeHands` uses
   `app.utils.hand/best-hand` with visible pairs and the board. Labels reflect
-  the five cards selected by `poker-hand-evaluator`, even when the board plays.
+  the best five cards in input order, even when the board plays.
 - Test URL copies a link to `/`. `through-position` keeps the title, answer,
   settings, visible pairs, board and actions through the selected step. It
   excludes hidden, folded and absent hands, `at` and all later actions and
@@ -280,8 +313,9 @@ new submissions select the end. Seeking preserves the full hand in the URL.
 ### Table rendering
 
 `Scenario` binds each stack callback to its seat. Both `PokerTable` layouts
-position the same seats, bets and board. `PokerSeat` displays remaining chips
+position the same seats, bets and board. `PokerSeat` and `EquitySeat` share
+`Seat`, `HoleCards` and `SeatIcon`. The replay seat displays remaining chips
 and reports edits to the starting stack. `EditableStack` owns its draft and
-focus. `SeatIcon` owns the SVG and hover styling. `HoleCards` stays upright
-outside the stack button. `card-img` uses the board sprite sheet for faces
-and `docs/blackback.svg` for backs.
+focus. The equity seat selects a holding and shows its equity after calculation.
+`TableCenter` and `Board` are shared by the replay and the board picker.
+`card-img` uses the board sprite sheet for faces and `docs/blackback.svg` for backs.

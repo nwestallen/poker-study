@@ -1,8 +1,9 @@
 (ns app.utils.hand
-  (:require [clojure.math.combinatorics :refer [combinations]]
+  (:require [app.utils.hand-rank :as hand-rank]
+            [clojure.math.combinatorics :refer [combinations]]
             [poker-hand-evaluator.core :as evaluator]))
 
-(def ranks ["2" "3" "4" "5" "6" "7" "8" "9" "T" "J" "Q" "K" "A"])
+(def ranks hand-rank/ranks)
 (def rank-value (zipmap ranks (range 2 15)))
 
 (def ^:private deck
@@ -35,9 +36,7 @@
 
 (def hand-classes (sort-by grid-position (keys cards-by-hand)))
 
-(defn best-hand [hole-cards board]
-  (when (and (= 2 (count hole-cards)) (every? some? hole-cards) (<= 3 (count board) 5))
-    (apply evaluator/evaluate (concat hole-cards board))))
+(def best-hand hand-rank/evaluate)
 
 (def ^:private rank-names
   (zipmap ranks ["Two" "Three" "Four" "Five" "Six" "Seven" "Eight"

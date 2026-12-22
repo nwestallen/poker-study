@@ -18,7 +18,7 @@
         cards (mapv str/capitalize (re-seq #"[2-9TJQKA][CDHS]" compact))]
     (when (= (* 2 (count cards)) (count compact)) cards)))
 
-(defn- board-error [cards]
+(defn board-error [cards]
   (cond
     (nil? cards) "Use a rank and suit for each card."
     (not (#{0 3 4 5} (count cards))) "Enter 3, 4 or 5 board cards, or leave the board blank."
@@ -28,7 +28,7 @@
   (let [cards (parse-cards text)]
     (if-let [error (board-error cards)] {:error error} {:cards cards})))
 
-(defn- hole-error [hands board]
+(defn hole-error [hands board]
   (loop [entries (seq hands), used (set board)]
     (when-let [[seat {:keys [cards]}] (first entries)]
       (cond

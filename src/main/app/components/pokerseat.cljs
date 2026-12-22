@@ -7,7 +7,7 @@
             [app.styles.theme :as theme]
             [app.utils.scenario :as scenario]))
 
-(defnc SeatIcon [{:keys [active title fold stack dealer description editable?]}]
+(defnc SeatIcon [{:keys [active title fold subtitle dealer description editable?]}]
   (d/svg {:width "100%" :viewBox "0 0 100 100" :fill "none"
           :role "img" :aria-label description
           :class-name (when editable? (css [:hover {:--seat-opacity "1" :--stack-decoration "underline"}]))}
@@ -21,7 +21,7 @@
       (d/text {:x 50 :y 68 :text-anchor "middle" :dominant-baseline "middle"
                :font-size "1.2em" :lengthAdjust "spacingAndGlyphs"
                :class-name (css {:text-decoration "var(--stack-decoration, none)"})
-               :textLength (when (> (count (str stack)) 3) 62)} (str stack "BB")))
+               :textLength (when (> (count subtitle) 5) 62)} subtitle))
     (when dealer
       (d/g
         (d/circle {:cx 83 :cy 17 :r 15 :stroke-width 2 :fill "white" :stroke (theme/color :charcoal)})
@@ -70,17 +70,21 @@
                     :on-change #(set-draft! (.. % -target -value))
                     :on-key-down key-down :on-blur finish!}))))))
 
+(defnc Seat [{:keys [title cards children]}]
+  (d/div {:class-name (css :relative {:padding-top "75%"})}
+    (when cards
+      ($ HoleCards {:title title :cards cards}))
+    (d/div {:class-name (css :relative)}
+      children)))
+
 (defnc PokerSeat [{:keys [title stack cards active dealer fold starting-stack on-stack-change]}]
   (let [description (str title ", " stack " BB" (when dealer ", dealer")
                          (cond fold ", folded" active ", to act"))
         icon ($ SeatIcon {:title title :active active :dealer dealer :description description
-                          :stack stack :fold fold :editable? (some? on-stack-change)})]
-    (d/div {:class-name (css :relative {:padding-top "75%"})}
-      (when cards
-        ($ HoleCards {:title title :cards cards}))
-      (d/div {:class-name (css :relative)}
-        (if on-stack-change
-          ($ EditableStack {:title title :start starting-stack :description description
-                            :on-change on-stack-change}
-            icon)
-          icon)))))
+                          :subtitle (str stack "BB") :fold fold :editable? (some? on-stack-change)})]
+    ($ Seat {:title title :cards cards}
+      (if on-stack-change
+        ($ EditableStack {:title title :start starting-stack :description description
+                          :on-change on-stack-change}
+          icon)
+        icon))))
