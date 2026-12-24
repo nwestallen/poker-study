@@ -1,14 +1,13 @@
-(ns app.actions
-  "Presentation spec for the canonical action slots defined in
-  app.utils.strategy/actions. The data layer owns action identity and
-  order; this namespace owns how each slot is displayed — its color
-  (a theme.css variable) and its label. Relabeling what a slot means
-  for a scenario (e.g. Raise -> 3-Bet) happens here only."
+(ns app.styles.actions
   (:require [shadow.css :refer [css]]
-            [app.theme :as theme]
+            [app.styles.theme :as theme]
             [app.utils.strategy :refer [actions]]))
 
 (def action-colors {:allin :fuchsia :raise :red :call :green :fold :blue})
+
+(def controls
+  (css :flex [:narrow :grid :gap-1
+              {:grid-template-columns "repeat(auto-fit, minmax(min(100%, 2.5rem), 1fr))"}]))
 
 (def bg-class
   {:allin (css :bg-fuchsia)

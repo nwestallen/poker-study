@@ -2,7 +2,7 @@
   (:require [helix.core :refer [defnc $]]
             [helix.dom :as d]
             [shadow.css :refer [css]]
-            [app.actions :as action-spec]))
+            [app.styles.actions :as action-spec]))
 
 (defn- angle-to-coords [angle radius center]
   [(+ center (* radius (Math/sin (* (/ angle 180) Math/PI))))
@@ -26,9 +26,9 @@
         radius 49
         center 50]
     (if (= total 0)
-      (d/div {:class-name (css {:width "100%" :height "100%"})})
+      (d/div {:class-name (css :w-full :h-full)})
       (d/svg {:width "100%" :viewBox "0 0 100 100" :fill "none"
-              :class-name (css {:filter "drop-shadow(2px 2px 2px rgba(0,0,0,0.2))"})}
+              :class-name (css :drop-shadow)}
         (loop [data action-data
                current-angle 0
                elements []]

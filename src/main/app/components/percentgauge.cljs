@@ -4,7 +4,7 @@
             [helix.dom :as d]
             [shadow.css :refer [css]]
             [app.components.rechart :refer [EChart]]
-            [app.theme :as theme]
+            [app.styles.theme :as theme]
             ["react-dom/client" :as rdom]))
 
 (defnc PercentGauge [{:keys [percentage]}]

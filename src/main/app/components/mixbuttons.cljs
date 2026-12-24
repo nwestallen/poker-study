@@ -5,7 +5,7 @@
             [helix.dom :as d]
             [shadow.css :refer [css]]
             [app.components.actionpie :refer [ActionPie]]
-            [app.actions :as action-spec]
+            [app.styles.actions :as action-spec]
             [app.utils.strategy :as strategy]))
 
 (defn- toggle-action
@@ -20,29 +20,25 @@
     :else selected))
 
 (def ^:private box-style
-  (css :w-9 :h-9 :rounded-lg :border-0 :shadow-sm
-       {:appearance "none"
-        :-webkit-appearance "none"
-        :cursor "pointer"}
-       ["&:checked" :border
+  (css :w-9 :h-9 :rounded-lg :border-0 :shadow-sm :cursor-pointer :appearance-none
+       {:-webkit-appearance "none"}
+       [:checked :border
         {:border-color "rgb(255 255 255 / 50%)"
          :background-image "url(../checkmark.svg)"
          :background-position "center"
          :background-repeat "no-repeat"
          :background-size "1.5rem 1.5rem"}]
        [:narrow :w-8 :h-8 :rounded-md]
-       ["&:focus-visible" {:outline "2px solid white" :outline-offset "2px"}]))
+       [:focus-visible :outline :outline-white :outline-2 :outline-offset-2]))
 
 (defnc ActionChecks [{:keys [selected set-selected!]}]
-  (d/div {:class-name (css :flex :items-center :justify-evenly
-                           [:narrow :grid :gap-1
-                            {:grid-template-columns "repeat(auto-fit, minmax(min(100%, 2.5rem), 1fr))"}])}
+  (d/div {:class [action-spec/controls (css :items-center :justify-evenly)]}
          (for [a strategy/actions]
            (d/label {:key (name a) :class-name (css :flex :flex-col :items-center :gap-1 :cursor-pointer
-                                                    [:narrow {:min-height "2.75rem"}])}
+                                                    [:narrow :min-h-11])}
                     (d/input {:type "checkbox" :checked (boolean (some #{a} selected))
-                              :on-change #(set-selected! (fn [sel] (toggle-action sel a)))
-                              :class-name (str box-style " " (action-spec/bg-class a))})
+                              :on-change #(set-selected! toggle-action a)
+                              :class [box-style (action-spec/bg-class a)]})
                     (d/span {:class-name (css :text-xs :font-bold :text-white)}
                             (action-spec/label a))))))
 
@@ -53,9 +49,9 @@
   (let [label (str/join ", " (for [a strategy/actions :when (pos? (get m a))]
                                (str (get m a) "% " (action-spec/label a))))]
     (d/button {:key (pr-str m) :type "button" :aria-label label :title label
-               :class-name (css :m-2 {:width "20%"}
+               :class-name (css :m-2 :w-1of5
                                 [:narrow :m-0 :justify-self-center :w-full :rounded-full {:padding "0.2rem"}
-                                 ["&:only-child" {:grid-column "1 / -1" :max-width "3rem"}]])
+                                 [:only :max-w-12 :col-span-full]])
                :on-click #(set-mix! m)}
               ($ ActionPie {:actions m}))))
 
@@ -67,13 +63,12 @@
                 (map (fn [[p q]] (assoc zero-mix frst p lst q)) pie-splits)
                 [(assoc zero-mix frst 100)])]
     (d/div {:class-name (css :flex :flex-wrap :my-2 :p-1 :w-full :rounded-xl :shadow-md :justify-evenly :bg-gray
-                             [:narrow :block :my-0 :min-w-0 :p-3 :rounded-lg :shadow-none
-                              {:container-type "inline-size"}])}
+                             [:narrow :block :my-0 :min-w-0 :p-3 :rounded-lg :shadow-none :container-inline])}
            (d/div {:class-name (css :my-2 :w-full [:narrow :my-0])}
                   ($ ActionChecks {:selected selected :set-selected! set-selected!}))
-           (d/div {:class-name (css {:display "contents"}
-                                    [:narrow :grid :justify-around :gap-1 :mx-auto :mt-3
-                                     {:grid-template-columns "repeat(3, minmax(0, 3rem))" :max-width "17rem"}]
-                                    ["@container (min-width: 27rem)"
-                                     {:grid-template-columns "repeat(9, minmax(0, 3rem))" :max-width "none"}])}
+           (d/div {:class-name (css :contents
+                                    [:narrow :grid :justify-around :gap-1 :mx-auto :mt-3 :max-w-68
+                                     {:grid-template-columns "repeat(3, minmax(0, 3rem))"}]
+                                    ["@container (min-width: 27rem)" :max-w-none
+                                     {:grid-template-columns "repeat(9, minmax(0, 3rem))"}])}
                   (map (partial mix-pie set-mix!) mixes)))))

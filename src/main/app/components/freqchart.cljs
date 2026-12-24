@@ -3,8 +3,8 @@
             [helix.hooks :as hooks]
             [helix.dom :as d]
             [shadow.css :refer [css]]
-            [app.actions :as action-spec]
-            [app.theme :as theme]
+            [app.styles.actions :as action-spec]
+            [app.styles.theme :as theme]
             [app.utils.strategy :as strategy]
             ["react-dom/client" :as rdom]))
 

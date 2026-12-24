@@ -29,8 +29,8 @@
            ["cljs" "cljc" "clj" "css"]
            (fn [changes]
              (try
-               (when (some #(= "app/breakpoints.cljc" (:name %)) changes)
-                 (require 'app.breakpoints :reload))
+               (when (some #(= "app/styles/breakpoints.cljc" (:name %)) changes)
+                 (require 'app.styles.breakpoints :reload))
                (build/css-release)
                (catch Exception e
                  (prn [:css-failed e]))))))

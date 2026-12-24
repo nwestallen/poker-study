@@ -1,4 +1,4 @@
-(ns app.theme)
+(ns app.styles.theme)
 
 (defn color [k]
   (-> (js/getComputedStyle js/document.documentElement)
